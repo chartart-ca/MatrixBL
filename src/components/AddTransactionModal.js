@@ -1,7 +1,7 @@
 // src/components/AddTransactionModal.js
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Gift, Shield, Clock, MessageCircle } from 'lucide-react';
-import { addTransaction, getServicePrices } from '../lib/db';
+import { addTransaction, getServicePrices, getStaff } from '../lib/db';
 import { checkBirthdayEligibility, markBirthdayDiscountRedeemed } from '../lib/birthday';
 import { generateReceipt, openWhatsApp } from '../lib/whatsapp';
 import toast from 'react-hot-toast';
@@ -16,9 +16,11 @@ export default function AddTransactionModal({ customer, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(null);
   const [bdayEligibility, setBdayEligibility] = useState(null);
+  const [staffList, setStaffList] = useState([]);
 
   useEffect(() => {
     getServicePrices().then(setServicePrices);
+    getStaff().then(s => setStaffList(s));
     const e = checkBirthdayEligibility(customer);
     setBdayEligibility(e);
     // Auto-tick birthday discount if eligible
@@ -289,7 +291,17 @@ export default function AddTransactionModal({ customer, onClose, onSuccess }) {
             </div>
             <div className="form-group">
               <label>Stylist / Staff <span className="required">*</span></label>
-              <input type="text" placeholder="Staff name" value={form.stylist} onChange={set('stylist')} />
+              <select value={form.stylist} onChange={set('stylist')}>
+                <option value="">Select staff member</option>
+                {staffList.map(s => (
+                  <option key={s.id} value={s.name}>{s.name}{s.role ? ` — ${s.role}` : ''}</option>
+                ))}
+                <option value="__other__">Other / Not Listed</option>
+              </select>
+              {form.stylist === '__other__' && (
+                <input type="text" placeholder="Enter name" style={{ marginTop: '8px' }}
+                  onChange={e => setForm(p => ({ ...p, stylist: e.target.value === '__other__' ? '' : e.target.value }))} />
+              )}
             </div>
             <div className="form-group">
               <label>Notes</label>

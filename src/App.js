@@ -11,7 +11,8 @@ import CustomerProfile from './pages/CustomerProfile';
 import Settings from './pages/Settings';
 import BirthdayAlerts from './pages/BirthdayAlerts';
 import Campaigns from './pages/Campaigns';
-import { LayoutDashboard, Users, UserPlus, Settings as SettingsIcon, LogOut, Gift, MessageSquare } from 'lucide-react';
+import StaffInsights from './pages/StaffInsights';
+import { LayoutDashboard, Users, UserPlus, Settings as SettingsIcon, LogOut, Gift, MessageSquare, TrendingUp } from 'lucide-react';
 
 function Shell() {
   const { isLoggedIn, logout, loading } = useAuth();
@@ -38,6 +39,7 @@ function Shell() {
       case 'settings': return <Settings />;
       case 'birthday': return <BirthdayAlerts onSelectCustomer={selectCustomer} />;
       case 'campaigns': return <Campaigns />;
+      case 'staff-insights': return <StaffInsights />;
       default: return <Dashboard onNavigate={nav} />;
     }
   };
@@ -50,6 +52,7 @@ function Shell() {
     { id: 'add', label: 'Add New Client', icon: <UserPlus size={16} /> },
     { id: 'birthday', label: 'Birthday Alerts', icon: <Gift size={16} /> },
     { id: 'campaigns', label: 'Campaigns', icon: <MessageSquare size={16} /> },
+    { id: 'staff-insights', label: 'Staff Insights', icon: <TrendingUp size={16} /> },
   ];
 
   const mobileNavItems = [
@@ -58,6 +61,7 @@ function Shell() {
     { id: 'add', label: 'Add', icon: <UserPlus size={20} /> },
     { id: 'birthday', label: 'B\'days', icon: <Gift size={20} /> },
     { id: 'campaigns', label: 'Campaigns', icon: <MessageSquare size={20} /> },
+    { id: 'staff-insights', label: 'Insights', icon: <TrendingUp size={20} /> },
     { id: 'settings', label: 'Settings', icon: <SettingsIcon size={20} /> },
   ];
 
