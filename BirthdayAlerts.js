@@ -1,110 +1,149 @@
-// src/lib/whatsapp.js
-// WhatsApp messaging utilities
+// src/lib/db.js
+import { db } from './firebase';
+import {
+  collection, addDoc, getDocs, getDoc, doc,
+  query, where, orderBy, updateDoc, serverTimestamp, limit
+} from 'firebase/firestore';
 
-export function waLink(mobile, message) {
-  const cleaned = String(mobile).replace(/\D/g, '');
-  const num = cleaned.startsWith('91') ? cleaned : `91${cleaned}`;
-  return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
+// ─── CUSTOMERS ────────────────────────────────────────────────────────────────
+
+export async function addCustomer(data) {
+  const ref = await addDoc(collection(db, 'customers'), {
+    ...data,
+    loyaltyPoints: 0,
+    totalSpent: 0,
+    visitCount: 0,
+    createdAt: serverTimestamp(),
+    dobUpdatedAt: serverTimestamp(),
+  });
+  return ref.id;
 }
 
-export function openWhatsApp(mobile, message) {
-  window.open(waLink(mobile, message), '_blank');
+export async function getAllCustomers() {
+  // No orderBy to avoid needing a composite index — sort client-side
+  const snap = await getDocs(collection(db, 'customers'));
+  const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  return docs.sort((a, b) => {
+    const ta = a.createdAt?.toDate?.() || new Date(0);
+    const tb = b.createdAt?.toDate?.() || new Date(0);
+    return tb - ta;
+  });
 }
 
-// ─── RECEIPT MESSAGE ─────────────────────────────────────────────────────────
-export function generateReceipt(customer, txn) {
-  const date = txn.createdAt?.toDate
-    ? txn.createdAt.toDate().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-    : new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-
-  const serviceLines = (txn.serviceItems || [])
-    .map(s => `  • ${s.name}${s.qty > 1 ? ` x${s.qty}` : ''} — ₹${(s.price * (s.qty||1)).toLocaleString('en-IN')}`)
-    .join('\n');
-
-  const discountLine = txn.totalDiscount > 0
-    ? `\n🎟️ Discount: -₹${txn.totalDiscount.toLocaleString('en-IN')}${txn.birthdayCouponApplied ? ' (Birthday 20%)' : ''}`
-    : '';
-
-  return `✨ *Matrix Beauty Lounge*
-📍 Your Salon of Trust
-
-Dear *${customer.firstName}*, thank you for visiting us! 💛
-
-📋 *Bill Receipt — ${date}*
-━━━━━━━━━━━━━━━━━━━
-${serviceLines}
-━━━━━━━━━━━━━━━━━━━
-💰 Subtotal: ₹${(txn.grossAmount||0).toLocaleString('en-IN')}${discountLine}
-✅ *Total Paid: ₹${(txn.amountAfterDiscount||0).toLocaleString('en-IN')}*
-💳 Payment: ${txn.paymentMethod}
-⭐ Loyalty Points Earned: +${txn.pointsEarned || 0} pts
-🏆 Total Points Balance: ${customer.loyaltyPoints || 0} pts
-━━━━━━━━━━━━━━━━━━━
-Stylist: ${txn.stylist || '—'}
-${txn.notes ? `Note: ${txn.notes}` : ''}
-
-We'd love to see you again! 🌸
-Book your next appointment: Reply to this message
-_Matrix Beauty Lounge_`;
+export async function getCustomer(id) {
+  const snap = await getDoc(doc(db, 'customers', id));
+  if (!snap.exists()) return null;
+  return { id: snap.id, ...snap.data() };
 }
 
-// ─── BIRTHDAY MESSAGE ────────────────────────────────────────────────────────
-export function generateBirthdayMessage(customer, coupon) {
-  return `🎂 *Happy Birthday, ${customer.firstName}!* 🎉
-
-Wishing you a fabulous birthday from all of us at *Matrix Beauty Lounge*! 💛✨
-
-As our special gift to you, enjoy a *20% discount* on ALL services this month!
-
-🎟️ Your exclusive coupon:
-*${coupon}*
-
-Just show this message when you visit. Valid for ${customer.dobMonth} only — one-time use.
-
-Book now or walk in, we can't wait to pamper you! 💅🌸
-
-— Team Matrix Beauty Lounge`;
+export async function updateCustomer(id, data) {
+  await updateDoc(doc(db, 'customers', id), data);
 }
 
-// ─── CAMPAIGN MESSAGE ────────────────────────────────────────────────────────
-export function generateCampaignMessage(template, customer) {
-  return template
-    .replace(/\{name\}/gi, customer.firstName || 'Valued Client')
-    .replace(/\{fullname\}/gi, `${customer.firstName} ${customer.lastName}`)
-    .replace(/\{points\}/gi, customer.loyaltyPoints || 0)
-    .replace(/\{mobile\}/gi, customer.mobile || '')
-    .replace(/\{month\}/gi, customer.dobMonth || '');
+// ─── TRANSACTIONS ─────────────────────────────────────────────────────────────
+
+export async function addTransaction(customerId, txnData) {
+  const points = Math.floor((txnData.amountAfterDiscount || 0) * 0.02);
+  const txnRef = await addDoc(collection(db, 'transactions'), {
+    customerId,
+    ...txnData,
+    pointsEarned: points,
+    createdAt: serverTimestamp(),
+  });
+  const custRef = doc(db, 'customers', customerId);
+  const custSnap = await getDoc(custRef);
+  if (custSnap.exists()) {
+    const prev = custSnap.data();
+    await updateDoc(custRef, {
+      loyaltyPoints: (prev.loyaltyPoints || 0) + points,
+      totalSpent: (prev.totalSpent || 0) + (txnData.amountAfterDiscount || 0),
+      visitCount: (prev.visitCount || 0) + 1,
+      lastVisit: serverTimestamp(),
+    });
+  }
+  return { id: txnRef.id, pointsEarned: points };
 }
 
-export const CAMPAIGN_TEMPLATES = [
-  {
-    id: 'bday',
-    label: 'Birthday Offer',
-    icon: '🎂',
-    text: `🎂 Happy Birthday, {name}! 🎉\n\nCelebrate your special day at *Matrix Beauty Lounge* with an exclusive *20% off* on all services this month!\n\nBook now — reply to this message or walk in. We can't wait to see you! 💛\n\n— Team Matrix Beauty Lounge`,
-  },
-  {
-    id: 'reactivation',
-    label: 'We Miss You',
-    icon: '💌',
-    text: `Hi {name}! 💌\n\nWe've been missing you at *Matrix Beauty Lounge*! It's been a while since your last visit.\n\nCome back this week and enjoy *10% off* on any service — just for you! ✨\n\nBook your appointment today. See you soon! 🌸\n\n— Team Matrix Beauty Lounge`,
-  },
-  {
-    id: 'festival',
-    label: 'Festival Offer',
-    icon: '🪔',
-    text: `Hi {name}! 🪔✨\n\nFestive season is here and so are our special offers at *Matrix Beauty Lounge*!\n\nGet *15% off* on all beauty services this week. Look your best for the celebrations! 💅\n\nLimited slots — book now!\n\n— Team Matrix Beauty Lounge`,
-  },
-  {
-    id: 'loyalty',
-    label: 'Loyalty Reward',
-    icon: '⭐',
-    text: `Hi {name}! ⭐\n\nThank you for being a loyal client of *Matrix Beauty Lounge*!\n\nYou currently have *{points} loyalty points*. Did you know you can redeem these on your next visit?\n\nBook an appointment and let us pamper you! 💛\n\n— Team Matrix Beauty Lounge`,
-  },
-  {
-    id: 'custom',
-    label: 'Custom Message',
-    icon: '✏️',
-    text: `Hi {name}! 💛\n\n`,
-  },
+export async function getCustomerTransactions(customerId) {
+  // Fetch without orderBy to avoid index issues, sort client-side
+  const q = query(collection(db, 'transactions'), where('customerId', '==', customerId));
+  const snap = await getDocs(q);
+  const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  return docs.sort((a, b) => {
+    const ta = a.createdAt?.toDate?.() || new Date(0);
+    const tb = b.createdAt?.toDate?.() || new Date(0);
+    return tb - ta;
+  });
+}
+
+export async function getAllTransactions() {
+  const snap = await getDocs(collection(db, 'transactions'));
+  const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  return docs.sort((a, b) => {
+    const ta = a.createdAt?.toDate?.() || new Date(0);
+    const tb = b.createdAt?.toDate?.() || new Date(0);
+    return tb - ta;
+  });
+}
+
+// ─── STAFF ────────────────────────────────────────────────────────────────────
+
+export async function getStaff() {
+  const snap = await getDocs(collection(db, 'staff'));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export async function addStaff(data) {
+  return await addDoc(collection(db, 'staff'), { ...data, createdAt: serverTimestamp() });
+}
+
+export async function deleteStaff(id) {
+  const { deleteDoc } = await import('firebase/firestore');
+  await deleteDoc(doc(db, 'staff', id));
+}
+
+// ─── SERVICE PRICE LIST ───────────────────────────────────────────────────────
+
+export async function getServicePrices() {
+  const snap = await getDocs(collection(db, 'servicePrices'));
+  if (snap.empty) return DEFAULT_SERVICE_PRICES;
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export async function saveServicePrice(name, price) {
+  const snap = await getDocs(query(collection(db, 'servicePrices'), where('name', '==', name)));
+  if (!snap.empty) {
+    await updateDoc(doc(db, 'servicePrices', snap.docs[0].id), { price });
+  } else {
+    await addDoc(collection(db, 'servicePrices'), { name, price });
+  }
+}
+
+// ─── SERVICE LIST & DEFAULT PRICES ───────────────────────────────────────────
+
+export const DEFAULT_SERVICE_PRICES = [
+  { name: 'Haircut', price: 300 },
+  { name: 'Hair Color', price: 1200 },
+  { name: 'Highlights', price: 2500 },
+  { name: 'Balayage', price: 4000 },
+  { name: 'Keratin Treatment', price: 3500 },
+  { name: 'Hair Spa', price: 800 },
+  { name: 'Blow Dry', price: 400 },
+  { name: 'Hair Straightening', price: 3000 },
+  { name: 'Hair Rebonding', price: 4500 },
+  { name: 'Facial', price: 900 },
+  { name: 'Cleanup', price: 500 },
+  { name: 'De-tan', price: 600 },
+  { name: 'Threading', price: 100 },
+  { name: 'Waxing', price: 700 },
+  { name: 'Manicure', price: 500 },
+  { name: 'Pedicure', price: 600 },
+  { name: 'Nail Art', price: 800 },
+  { name: 'Nail Extensions', price: 1500 },
+  { name: 'Bridal Makeup', price: 8000 },
+  { name: 'Party Makeup', price: 3000 },
+  { name: 'Skin Treatment', price: 1200 },
+  { name: 'Head Massage', price: 400 },
 ];
+
+export const SERVICE_LIST = DEFAULT_SERVICE_PRICES.map(s => s.name);

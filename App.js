@@ -1,73 +1,102 @@
-// src/pages/LoginPage.js
-import React, { useState } from 'react';
-import { useAuth } from '../lib/AuthContext';
-import { Eye, EyeOff, Lock, User } from 'lucide-react';
+// src/lib/birthday.js
+import { db } from './firebase';
+import { doc, updateDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 
-export default function LoginPage() {
-  const { login } = useAuth();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPw, setShowPw] = useState(false);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    const result = await login(username.trim(), password);
-    setLoading(false);
-    if (!result.success) setError(result.error);
+export function currentMonthName() { return MONTHS[new Date().getMonth()]; }
+export function currentYear() { return new Date().getFullYear(); }
+
+function daysSince(ts) {
+  if (!ts) return 0;
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+// ─── MAIN ELIGIBILITY CHECK ──────────────────────────────────────────────────
+// Returns eligibility object — NO coupon codes, just eligibility status
+export function checkBirthdayEligibility(customer) {
+  const thisMonth = currentMonthName();
+  const thisYear = currentYear();
+
+  if (!customer.dobMonth || customer.dobMonth !== thisMonth) {
+    return { eligible: false, isBirthdayMonth: false };
+  }
+
+  // Must be registered 60+ days
+  const regDays = daysSince(customer.createdAt);
+  if (regDays < 60) {
+    return {
+      eligible: false, isBirthdayMonth: true,
+      reason: `Account must be at least 60 days old (${60 - regDays} days remaining).`,
+      daysRemaining: 60 - regDays,
+    };
+  }
+
+  // DOB field must be 60+ days since last update
+  const dobUpdateTs = customer.dobUpdatedAt || customer.createdAt;
+  const dobDays = daysSince(dobUpdateTs);
+  if (dobDays < 60) {
+    return {
+      eligible: false, isBirthdayMonth: true,
+      reason: `Birthday was recently updated. Wait ${60 - dobDays} more days.`,
+      daysRemaining: 60 - dobDays,
+    };
+  }
+
+  // Already redeemed this year?
+  if (customer.bdayDiscountRedeemedYear === thisYear) {
+    return {
+      eligible: false, isBirthdayMonth: true,
+      alreadyRedeemed: true,
+      reason: `Birthday discount already used in ${thisYear}. Available again next year.`,
+    };
+  }
+
+  // DOB updated AFTER redemption this year? (fraud check)
+  if (customer.bdayDiscountRedeemedYear) {
+    const dobUpdateDate = dobUpdateTs.toDate ? dobUpdateTs.toDate() : new Date(dobUpdateTs);
+    const redemptionDate = customer.bdayDiscountRedeemedAt?.toDate
+      ? customer.bdayDiscountRedeemedAt.toDate()
+      : customer.bdayDiscountRedeemedAt ? new Date(customer.bdayDiscountRedeemedAt) : null;
+    if (redemptionDate && dobUpdateDate > redemptionDate) {
+      return {
+        eligible: false, isBirthdayMonth: true, fraudFlag: true,
+        reason: `Birthday was updated after discount was already redeemed this year.`,
+      };
+    }
+  }
+
+  return {
+    eligible: true,
+    isBirthdayMonth: true,
+    discountPercent: 20,
+    reason: null,
   };
+}
 
-  return (
-    <div className="login-page">
-      <div className="login-bg" />
-      <div className="login-bg-lines" />
-      <div className="login-card">
-        <div className="login-logo">
-          <span className="crown-icon">♛</span>
-          <h1>Matrix Beauty<br />Lounge</h1>
-          <p>Staff Management Portal</p>
-        </div>
+// ─── MARK REDEEMED ────────────────────────────────────────────────────────────
+export async function markBirthdayDiscountRedeemed(customerId) {
+  await updateDoc(doc(db, 'customers', customerId), {
+    bdayDiscountRedeemedYear: currentYear(),
+    bdayDiscountRedeemedAt: serverTimestamp(),
+  });
+}
 
-        <div className="login-divider">Secure Access</div>
+// ─── UPDATE DOB (tracks update timestamp for fraud prevention) ────────────────
+export async function updateCustomerDOB(customerId, dobMonth, dobDay) {
+  await updateDoc(doc(db, 'customers', customerId), {
+    dobMonth, dobDay,
+    dobUpdatedAt: serverTimestamp(),
+  });
+}
 
-        {error && <div className="login-error">{error}</div>}
+// ─── GET BIRTHDAY CUSTOMERS FOR THIS MONTH ────────────────────────────────────
+export function filterBirthdayCustomers(customers) {
+  return customers.filter(c => c.dobMonth === currentMonthName());
+}
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label>Username</label>
-            <div style={{ position: 'relative' }}>
-              <User size={15} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-              <input type="text" placeholder="Enter username" value={username}
-                onChange={e => setUsername(e.target.value)}
-                style={{ paddingLeft: '40px' }} autoComplete="username" required />
-            </div>
-          </div>
-
-          <div className="form-group" style={{ marginBottom: '28px' }}>
-            <label>Password</label>
-            <div style={{ position: 'relative' }}>
-              <Lock size={15} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-              <input type={showPw ? 'text' : 'password'} placeholder="Enter password" value={password}
-                onChange={e => setPassword(e.target.value)}
-                style={{ paddingLeft: '40px', paddingRight: '40px' }} autoComplete="current-password" required />
-              <button type="button" onClick={() => setShowPw(!showPw)} style={{
-                position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)',
-                background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)',
-                display: 'flex', alignItems: 'center'
-              }}>
-                {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
-            </div>
-          </div>
-
-          <button type="submit" className="btn btn-gold w-full" disabled={loading}>
-            {loading ? 'Authenticating...' : 'Sign In to Portal'}
-          </button>
-        </form>
-      </div>
-    </div>
-  );
+// ─── BIRTHDAY WHATSAPP MESSAGE (no coupon) ───────────────────────────────────
+export function generateBirthdayMessage(customer) {
+  return `🎂 *Happy Birthday, ${customer.firstName}!* 🎉\n\nWishing you a fabulous birthday from all of us at *Matrix Beauty Lounge*! 💛✨\n\nAs our special gift to you, enjoy a *20% discount* on ALL services this month — just walk in and our staff will apply it for you automatically!\n\nNo code needed. We can't wait to pamper you! 💅🌸\n\n— Team Matrix Beauty Lounge`;
 }

@@ -1,149 +1,171 @@
-// src/lib/db.js
-import { db } from './firebase';
-import {
-  collection, addDoc, getDocs, getDoc, doc,
-  query, where, orderBy, updateDoc, serverTimestamp, limit
-} from 'firebase/firestore';
+// src/pages/CustomerProfile.js
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Phone, MessageCircle, Star, Calendar, Plus, Mail } from 'lucide-react';
+import { getCustomer, getCustomerTransactions } from '../lib/db';
+import AddTransactionModal from '../components/AddTransactionModal';
 
-// ─── CUSTOMERS ────────────────────────────────────────────────────────────────
+export default function CustomerProfile({ customerId, onBack }) {
+  const [customer, setCustomer] = useState(null);
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showTxnModal, setShowTxnModal] = useState(false);
 
-export async function addCustomer(data) {
-  const ref = await addDoc(collection(db, 'customers'), {
-    ...data,
-    loyaltyPoints: 0,
-    totalSpent: 0,
-    visitCount: 0,
-    createdAt: serverTimestamp(),
-    dobUpdatedAt: serverTimestamp(),
-  });
-  return ref.id;
+  const load = async () => {
+    const [cust, txns] = await Promise.all([
+      getCustomer(customerId),
+      getCustomerTransactions(customerId)
+    ]);
+    setCustomer(cust);
+    setTransactions(txns);
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, [customerId]);
+
+  const fmt = (n) => new Intl.NumberFormat('en-IN').format(Math.round(n || 0));
+  const fmtDate = (ts) => {
+    if (!ts) return '—';
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+  const fmtTime = (ts) => {
+    if (!ts) return '';
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  if (loading) return (
+    <div className="page-body" style={{ paddingTop: 40 }}>
+      <p className="text-muted">Loading profile...</p>
+    </div>
+  );
+  if (!customer) return (
+    <div className="page-body" style={{ paddingTop: 40 }}>
+      <p className="text-muted">Client not found.</p>
+    </div>
+  );
+
+  const initials = `${customer.firstName?.[0] || ''}${customer.lastName?.[0] || ''}`;
+
+  return (
+    <div className="fade-in">
+      <div className="page-header">
+        <button className="btn btn-ghost btn-sm" onClick={onBack} style={{ marginBottom: '16px' }}>
+          <ArrowLeft size={14} /> Back to Clients
+        </button>
+        <p>Client Profile</p>
+        <h2>{customer.firstName} {customer.lastName}</h2>
+      </div>
+
+      <div className="page-body">
+        {/* Profile Header Card */}
+        <div className="profile-header">
+          <div className="profile-avatar">{initials}</div>
+          <div className="profile-info">
+            <h3>{customer.firstName} {customer.lastName}</h3>
+            <div className="meta">
+              <span><Phone size={13} /> {customer.mobile}</span>
+              {customer.whatsapp && customer.whatsapp !== customer.mobile &&
+                <span><MessageCircle size={13} /> {customer.whatsapp}</span>}
+              {customer.email && <span><Mail size={13} /> {customer.email}</span>}
+              {customer.gender && <span>{customer.gender}</span>}
+              {customer.dobMonth && <span><Calendar size={13} /> Birthday: {customer.dobMonth} {customer.dobDay}</span>}
+              {customer.anniversaryMonth && <span>💍 Anniversary: {customer.anniversaryMonth} {customer.anniversaryDay}</span>}
+            </div>
+            <div style={{ marginTop: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {customer.hairType && <span className="badge badge-blue">Hair: {customer.hairType}</span>}
+              {customer.skinType && <span className="badge badge-blue">Skin: {customer.skinType}</span>}
+              {customer.referredBy && <span className="badge badge-gold">Ref: {customer.referredBy}</span>}
+            </div>
+          </div>
+          <div className="profile-stats">
+            <div className="profile-stat">
+              <span className="val">{customer.visitCount || 0}</span>
+              <span className="lbl">Visits</span>
+            </div>
+            <div className="profile-stat">
+              <span className="val">₹{fmt(customer.totalSpent)}</span>
+              <span className="lbl">Total Spent</span>
+            </div>
+            <div className="profile-stat">
+              <span className="val" style={{ color: '#2ecc71' }}>{fmt(customer.loyaltyPoints)}</span>
+              <span className="lbl">Loyalty Pts</span>
+            </div>
+          </div>
+        </div>
+
+        {customer.notes && (
+          <div className="card mb-6" style={{ borderColor: 'rgba(201,168,76,0.2)' }}>
+            <p style={{ fontSize: '11px', letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '8px' }}>Staff Notes</p>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>{customer.notes}</p>
+          </div>
+        )}
+
+        {/* Transactions */}
+        <div className="card">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-display" style={{ fontSize: '22px', fontWeight: 400 }}>Visit History</h3>
+            <button className="btn btn-gold btn-sm" onClick={() => setShowTxnModal(true)}>
+              <Plus size={14} /> Add Visit
+            </button>
+          </div>
+
+          {transactions.length === 0 ? (
+            <div className="empty-state">
+              <Star />
+              <p>No visits recorded yet. Add the first visit above.</p>
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date & Time</th>
+                    <th>Services</th>
+                    <th>Stylist</th>
+                    <th>Gross</th>
+                    <th>Discount</th>
+                    <th>Paid</th>
+                    <th>Payment</th>
+                    <th>Points</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {transactions.map(t => (
+                    <tr key={t.id}>
+                      <td>
+                        <div style={{ color: 'var(--text-primary)' }}>{fmtDate(t.createdAt)}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{fmtTime(t.createdAt)}</div>
+                      </td>
+                      <td style={{ maxWidth: '200px' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                          {(t.services || []).map(s => (
+                            <span key={s} className="badge badge-blue" style={{ fontSize: '10px', padding: '2px 8px' }}>{s}</span>
+                          ))}
+                        </div>
+                      </td>
+                      <td>{t.stylist || '—'}</td>
+                      <td>₹{fmt(t.grossAmount)}</td>
+                      <td style={{ color: '#e74c3c' }}>{t.discount > 0 ? `-₹${fmt(t.discount)}` : '—'}</td>
+                      <td style={{ color: 'var(--gold)', fontWeight: 500 }}>₹{fmt(t.amountAfterDiscount)}</td>
+                      <td><span className="badge badge-blue">{t.paymentMethod}</span></td>
+                      <td><span className="badge badge-green">+{t.pointsEarned}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {showTxnModal && (
+        <AddTransactionModal
+          customer={customer}
+          onClose={() => setShowTxnModal(false)}
+          onSuccess={() => { setShowTxnModal(false); load(); }}
+        />
+      )}
+    </div>
+  );
 }
-
-export async function getAllCustomers() {
-  // No orderBy to avoid needing a composite index — sort client-side
-  const snap = await getDocs(collection(db, 'customers'));
-  const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  return docs.sort((a, b) => {
-    const ta = a.createdAt?.toDate?.() || new Date(0);
-    const tb = b.createdAt?.toDate?.() || new Date(0);
-    return tb - ta;
-  });
-}
-
-export async function getCustomer(id) {
-  const snap = await getDoc(doc(db, 'customers', id));
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() };
-}
-
-export async function updateCustomer(id, data) {
-  await updateDoc(doc(db, 'customers', id), data);
-}
-
-// ─── TRANSACTIONS ─────────────────────────────────────────────────────────────
-
-export async function addTransaction(customerId, txnData) {
-  const points = Math.floor((txnData.amountAfterDiscount || 0) * 0.02);
-  const txnRef = await addDoc(collection(db, 'transactions'), {
-    customerId,
-    ...txnData,
-    pointsEarned: points,
-    createdAt: serverTimestamp(),
-  });
-  const custRef = doc(db, 'customers', customerId);
-  const custSnap = await getDoc(custRef);
-  if (custSnap.exists()) {
-    const prev = custSnap.data();
-    await updateDoc(custRef, {
-      loyaltyPoints: (prev.loyaltyPoints || 0) + points,
-      totalSpent: (prev.totalSpent || 0) + (txnData.amountAfterDiscount || 0),
-      visitCount: (prev.visitCount || 0) + 1,
-      lastVisit: serverTimestamp(),
-    });
-  }
-  return { id: txnRef.id, pointsEarned: points };
-}
-
-export async function getCustomerTransactions(customerId) {
-  // Fetch without orderBy to avoid index issues, sort client-side
-  const q = query(collection(db, 'transactions'), where('customerId', '==', customerId));
-  const snap = await getDocs(q);
-  const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  return docs.sort((a, b) => {
-    const ta = a.createdAt?.toDate?.() || new Date(0);
-    const tb = b.createdAt?.toDate?.() || new Date(0);
-    return tb - ta;
-  });
-}
-
-export async function getAllTransactions() {
-  const snap = await getDocs(collection(db, 'transactions'));
-  const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  return docs.sort((a, b) => {
-    const ta = a.createdAt?.toDate?.() || new Date(0);
-    const tb = b.createdAt?.toDate?.() || new Date(0);
-    return tb - ta;
-  });
-}
-
-// ─── STAFF ────────────────────────────────────────────────────────────────────
-
-export async function getStaff() {
-  const snap = await getDocs(collection(db, 'staff'));
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-}
-
-export async function addStaff(data) {
-  return await addDoc(collection(db, 'staff'), { ...data, createdAt: serverTimestamp() });
-}
-
-export async function deleteStaff(id) {
-  const { deleteDoc } = await import('firebase/firestore');
-  await deleteDoc(doc(db, 'staff', id));
-}
-
-// ─── SERVICE PRICE LIST ───────────────────────────────────────────────────────
-
-export async function getServicePrices() {
-  const snap = await getDocs(collection(db, 'servicePrices'));
-  if (snap.empty) return DEFAULT_SERVICE_PRICES;
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-}
-
-export async function saveServicePrice(name, price) {
-  const snap = await getDocs(query(collection(db, 'servicePrices'), where('name', '==', name)));
-  if (!snap.empty) {
-    await updateDoc(doc(db, 'servicePrices', snap.docs[0].id), { price });
-  } else {
-    await addDoc(collection(db, 'servicePrices'), { name, price });
-  }
-}
-
-// ─── SERVICE LIST & DEFAULT PRICES ───────────────────────────────────────────
-
-export const DEFAULT_SERVICE_PRICES = [
-  { name: 'Haircut', price: 300 },
-  { name: 'Hair Color', price: 1200 },
-  { name: 'Highlights', price: 2500 },
-  { name: 'Balayage', price: 4000 },
-  { name: 'Keratin Treatment', price: 3500 },
-  { name: 'Hair Spa', price: 800 },
-  { name: 'Blow Dry', price: 400 },
-  { name: 'Hair Straightening', price: 3000 },
-  { name: 'Hair Rebonding', price: 4500 },
-  { name: 'Facial', price: 900 },
-  { name: 'Cleanup', price: 500 },
-  { name: 'De-tan', price: 600 },
-  { name: 'Threading', price: 100 },
-  { name: 'Waxing', price: 700 },
-  { name: 'Manicure', price: 500 },
-  { name: 'Pedicure', price: 600 },
-  { name: 'Nail Art', price: 800 },
-  { name: 'Nail Extensions', price: 1500 },
-  { name: 'Bridal Makeup', price: 8000 },
-  { name: 'Party Makeup', price: 3000 },
-  { name: 'Skin Treatment', price: 1200 },
-  { name: 'Head Massage', price: 400 },
-];
-
-export const SERVICE_LIST = DEFAULT_SERVICE_PRICES.map(s => s.name);
