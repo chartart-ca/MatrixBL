@@ -106,25 +106,35 @@ export async function deleteStaff(id) {
 export async function getServicePrices() {
   const snap = await getDocs(collection(db, 'servicePrices'));
   if (snap.empty) return DEFAULT_SERVICE_PRICES;
-  // Merge Firestore prices with default gender structure
-  const stored = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+  const storedDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   const storedMap = {};
-  stored.forEach(s => { storedMap[s.name] = s; });
-  // Return defaults but with stored prices overriding
+  storedDocs.forEach(s => { storedMap[s.name] = s; });
+
   return DEFAULT_SERVICE_PRICES.map(def => {
-    const stored = storedMap[def.name];
-    if (!stored) return def;
+    const s = storedMap[def.name];
+    if (!s) return def; // not in Firestore yet — use default
+
+    // Handle legacy single-price format (old 'price' field, no priceF/priceM)
+    const isLegacy = s.priceF === undefined && s.priceM === undefined && s.price !== undefined;
+
     return {
       ...def,
-      id: stored.id,
-      priceF: stored.priceF !== undefined ? stored.priceF : def.priceF,
-      priceM: stored.priceM !== undefined ? stored.priceM : def.priceM,
-      price: stored.price, // legacy single-price support
+      id: s.id,
+      // If legacy format: use stored price for both genders
+      // If new format: use stored priceF/priceM, fall back to default if missing
+      priceF: isLegacy ? s.price : (s.priceF !== undefined ? s.priceF : def.priceF),
+      priceM: isLegacy ? s.price : (s.priceM !== undefined ? s.priceM : def.priceM),
     };
   }).concat(
-    // Append any custom services not in defaults
-    stored.filter(s => !DEFAULT_SERVICE_PRICES.find(d => d.name === s.name))
-      .map(s => ({ ...s, gender: s.gender || 'unisex', priceF: s.priceF || s.price || 0, priceM: s.priceM || s.price || 0 }))
+    storedDocs
+      .filter(s => !DEFAULT_SERVICE_PRICES.find(d => d.name === s.name))
+      .map(s => ({
+        ...s,
+        gender: s.gender || 'unisex',
+        priceF: s.priceF !== undefined ? s.priceF : (s.price || 0),
+        priceM: s.priceM !== undefined ? s.priceM : (s.price || 0),
+      }))
   );
 }
 

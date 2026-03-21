@@ -239,7 +239,9 @@ export default function AddTransactionModal({ customer, onClose, onSuccess }) {
                           style={{ width: '70px', padding: '3px 6px', background: 'var(--obsidian-4)', border: '1px solid rgba(201,168,76,0.2)', borderRadius: '3px', color: 'var(--gold)', fontSize: '12px', textAlign: 'right' }} />
                       </>
                     ) : (
-                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>₹{svc.price}</span>
+                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        {getServicePrice(svc, customer.gender) > 0 ? `₹${getServicePrice(svc, customer.gender).toLocaleString('en-IN')}` : '—'}
+                      </span>
                     )}
                   </div>
                 );
