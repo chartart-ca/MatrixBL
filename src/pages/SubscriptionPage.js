@@ -1,6 +1,7 @@
 // src/pages/SubscriptionPage.js
 import React, { useState } from 'react';
-import { CheckCircle, AlertTriangle, Clock, Shield, Copy, MessageCircle, ChevronDown, ChevronUp, RefreshCw, Send } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Clock, Shield, MessageCircle, ChevronDown, ChevronUp, RefreshCw, Send } from 'lucide-react';
+import UPIQRCode from '../components/UPIQRCode';
 import { useSubscription } from '../lib/SubscriptionContext';
 import { SUBSCRIPTION_CONFIG, formatDate, getNextBillingDate, submitPaymentRequest } from '../lib/subscription';
 import toast from 'react-hot-toast';
@@ -22,8 +23,6 @@ export default function SubscriptionPage() {
   const statusColor = isTrial ? '#f39c12' : isWarning ? '#f39c12' : '#2ecc71';
   const statusBg = isTrial ? 'rgba(243,156,18,0.08)' : isWarning ? 'rgba(243,156,18,0.08)' : 'rgba(39,174,96,0.08)';
   const statusBorder = isTrial ? 'rgba(243,156,18,0.25)' : isWarning ? 'rgba(243,156,18,0.25)' : 'rgba(39,174,96,0.25)';
-
-  const copyUPI = () => { navigator.clipboard.writeText(cfg.upiId); toast.success('UPI ID copied!'); };
 
   const openWhatsApp = () => {
     const msg = `Hi, I have paid ₹${cfg.monthlyFee} for Matrix Beauty Lounge subscription.\nUTR: ${utr || subscription?.pendingUTR || '[UTR]'}\nPlease activate my account.`;
@@ -77,7 +76,7 @@ export default function SubscriptionPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '12px' }}>
                 {[
                   { label: 'Plan', value: 'Monthly' },
-                  { label: 'Amount', value: '₹2,199/mo' },
+                  { label: 'Amount', value: '₹2,499/mo' },
                   { label: 'Due Date', value: `10th every month` },
                   { label: 'Next Due', value: nextBilling.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) },
                 ].map(({ label, value }) => (
@@ -94,14 +93,11 @@ export default function SubscriptionPage() {
                 </div>
               )}
 
-              {isPending && (
+              {isPending && subscription?.pendingUTR && (
                 <div style={{ marginTop: '12px', padding: '10px 12px', background: 'rgba(243,156,18,0.07)', border: '1px solid rgba(243,156,18,0.18)', borderRadius: 'var(--radius)', display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
                   <Clock size={13} style={{ color: '#f39c12', flexShrink: 0, marginTop: 1 }} />
                   <div style={{ fontSize: '11px', color: '#f39c12', lineHeight: 1.6 }}>
-                    Payment under review — UTR: <span style={{ fontFamily: 'monospace' }}>{subscription?.pendingUTR}</span>. Activation within a few hours.
-                    <button onClick={openWhatsApp} style={{ display: 'block', marginTop: '6px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gold)', fontSize: '11px', fontFamily: 'var(--font-body)', padding: 0, textDecoration: 'underline' }}>
-                      WhatsApp us to expedite →
-                    </button>
+                    Payment under review — UTR: <span style={{ fontFamily: 'monospace' }}>{subscription?.pendingUTR}</span>. We'll activate your account within a few hours.
                   </div>
                 </div>
               )}
@@ -129,21 +125,10 @@ export default function SubscriptionPage() {
                 Pay via UPI, then submit your transaction ID. We verify and activate within a few hours.
               </p>
 
-              {/* Step 1 — UPI */}
-              <div style={{ background: 'var(--obsidian-3)', border: '1px solid rgba(201,168,76,0.15)', borderRadius: 'var(--radius)', padding: '14px', marginBottom: '14px' }}>
-                <p style={{ fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '10px' }}>Step 1 — Pay via UPI</p>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '6px' }}>
-                  <div>
-                    <p style={{ fontFamily: 'var(--font-display)', fontSize: '20px', color: 'var(--gold)' }}>{cfg.upiId}</p>
-                    <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>GPay · PhonePe · Paytm · Any UPI</p>
-                  </div>
-                  <button onClick={copyUPI} className="btn btn-ghost btn-sm" style={{ gap: '5px', flexShrink: 0 }}>
-                    <Copy size={12} /> Copy UPI
-                  </button>
-                </div>
-                <div style={{ background: 'var(--obsidian-4)', borderRadius: 'var(--radius)', padding: '8px 12px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                  Pay <strong style={{ color: 'var(--gold)' }}>₹{cfg.monthlyFee}</strong> to <strong>{cfg.upiName}</strong>
-                </div>
+              {/* Step 1 — QR Code */}
+              <div style={{ marginBottom: '14px' }}>
+                <p style={{ fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '12px', textAlign: 'center' }}>Step 1 — Scan & Pay</p>
+                <UPIQRCode size={170} />
               </div>
 
               {/* Step 2 — UTR */}

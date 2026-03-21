@@ -4,11 +4,11 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firest
 
 export const SUBSCRIPTION_CONFIG = {
   trialDays: 30,
-  monthlyFee: 2199,
-  upiId: 'matrixbeauty@upi',           // ← UPDATE with your actual UPI ID
-  upiName: 'Matrix Beauty Lounge',      // ← UPDATE with your name
-  supportContact: '+91 98765 43210',    // ← UPDATE with your number
-  supportWhatsApp: '919876543210',      // ← UPDATE (country code + number, no +)
+  monthlyFee: 2499,
+  upiId: 'digisolutions@upi',
+  upiName: 'Digi Solutions',
+  supportContact: '+91 98765 43210',
+  supportWhatsApp: '919876543210',
   productName: 'Matrix Beauty Lounge',
 };
 

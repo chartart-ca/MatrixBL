@@ -1,6 +1,7 @@
 // src/pages/SubscriptionWall.js
 import React, { useState } from 'react';
-import { AlertCircle, CheckCircle, Clock, Copy, MessageCircle, Send } from 'lucide-react';
+import { AlertCircle, CheckCircle, Clock, MessageCircle, Send } from 'lucide-react';
+import UPIQRCode from '../components/UPIQRCode';
 import { SUBSCRIPTION_CONFIG, formatDate, submitPaymentRequest } from '../lib/subscription';
 import { useSubscription } from '../lib/SubscriptionContext';
 import { useAuth } from '../lib/AuthContext';
@@ -14,16 +15,11 @@ export default function SubscriptionWall({ subStatus }) {
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const cfg = SUBSCRIPTION_CONFIG;
-  const isPending = subscription?.pendingPaymentRequest;
+  const isPending = subscription?.pendingPaymentRequest && subscription?.pendingUTR;
   const isExpiredTrial = subStatus?.status === 'trial_expired';
 
-  const copyUPI = () => {
-    navigator.clipboard.writeText(cfg.upiId);
-    toast.success('UPI ID copied!');
-  };
-
   const openWhatsApp = () => {
-    const msg = `Hi, I have paid ₹${cfg.monthlyFee} for Matrix Beauty Lounge subscription.\nUTR: ${utr || '[enter UTR]'}\nPlease activate my account.`;
+    const msg = `Hi, I have paid ₹${cfg.monthlyFee.toLocaleString('en-IN')} for Matrix Beauty Lounge subscription.\nUTR: ${utr || '[enter UTR]'}\nPlease activate my account.`;
     window.open(`https://wa.me/${cfg.supportWhatsApp}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
@@ -77,10 +73,6 @@ export default function SubscriptionWall({ subStatus }) {
               <p style={{ color: 'var(--text-muted)', fontSize: '11px', lineHeight: 1.7, marginBottom: '10px' }}>
                 Your UTR <span style={{ fontFamily: 'monospace', color: 'var(--gold)' }}>{subscription?.pendingUTR}</span> has been submitted. We'll verify and activate your account within a few hours.
               </p>
-              <p style={{ color: 'var(--text-muted)', fontSize: '11px' }}>Need faster activation? WhatsApp us:</p>
-              <button className="btn btn-ghost btn-sm" style={{ margin: '8px auto 0', gap: '6px', display: 'flex' }} onClick={openWhatsApp}>
-                <MessageCircle size={13} /> WhatsApp Support
-              </button>
               <button className="btn btn-ghost btn-sm" style={{ marginTop: '8px', width: '100%' }} onClick={refresh}>
                 Check Again
               </button>
@@ -94,7 +86,7 @@ export default function SubscriptionWall({ subStatus }) {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                       <span style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>Monthly Plan</span>
                       <div>
-                        <span style={{ fontFamily: 'var(--font-display)', fontSize: '26px', color: 'var(--gold)' }}>₹2,199</span>
+                        <span style={{ fontFamily: 'var(--font-display)', fontSize: '26px', color: 'var(--gold)' }}>₹2,499</span>
                         <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>/month</span>
                       </div>
                     </div>
@@ -108,23 +100,12 @@ export default function SubscriptionWall({ subStatus }) {
                     </div>
                   </div>
 
-                  {/* UPI Payment */}
-                  <div style={{ background: 'var(--obsidian-3)', border: '1px solid rgba(201,168,76,0.2)', borderRadius: 'var(--radius)', padding: '14px 16px', marginBottom: '14px' }}>
-                    <p style={{ fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '10px' }}>
-                      Step 1 — Pay via UPI
+                  {/* QR Code */}
+                  <div style={{ marginBottom: '14px' }}>
+                    <p style={{ fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '12px', textAlign: 'center' }}>
+                      Step 1 — Scan & Pay
                     </p>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                      <div>
-                        <p style={{ fontFamily: 'var(--font-display)', fontSize: '20px', color: 'var(--gold)' }}>{cfg.upiId}</p>
-                        <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>Google Pay · PhonePe · Paytm · Any UPI</p>
-                        <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                          Amount: <strong>₹{cfg.monthlyFee}</strong> · Pay to: <strong>{cfg.upiName}</strong>
-                        </p>
-                      </div>
-                      <button onClick={copyUPI} className="btn btn-ghost btn-sm" style={{ gap: '5px', flexShrink: 0 }}>
-                        <Copy size={12} /> Copy
-                      </button>
-                    </div>
+                    <UPIQRCode size={160} />
                   </div>
 
                   <button className="btn btn-gold w-full" onClick={() => setStep('submit')} style={{ gap: '8px' }}>
