@@ -1,7 +1,7 @@
 // src/lib/db.js
 import { db } from './firebase';
 import {
-  collection, addDoc, getDocs, getDoc, doc,
+  collection, addDoc, getDocs, getDoc, doc, deleteDoc,
   query, where, orderBy, updateDoc, serverTimestamp, limit
 } from 'firebase/firestore';
 
@@ -98,7 +98,6 @@ export async function addStaff(data) {
 }
 
 export async function deleteStaff(id) {
-  const { deleteDoc } = await import('firebase/firestore');
   await deleteDoc(doc(db, 'staff', id));
 }
 
@@ -158,15 +157,18 @@ export async function saveServicePrice(name, priceValue, priceType = 'priceF') {
   }
 }
 
-export async function addNewService(name, price) {
-  // Check not duplicate
+export async function addNewService(name, priceF = 0, priceM = 0, gender = 'unisex') {
   const snap = await getDocs(query(collection(db, 'servicePrices'), where('name', '==', name)));
   if (!snap.empty) throw new Error('Service already exists');
-  await addDoc(collection(db, 'servicePrices'), { name: name.trim(), price: parseFloat(price) || 0 });
+  await addDoc(collection(db, 'servicePrices'), {
+    name: name.trim(),
+    gender,
+    priceF: parseFloat(priceF) || 0,
+    priceM: parseFloat(priceM) || 0,
+  });
 }
 
 export async function deleteService(id) {
-  const { deleteDoc } = await import('firebase/firestore');
   await deleteDoc(doc(db, 'servicePrices', id));
 }
 

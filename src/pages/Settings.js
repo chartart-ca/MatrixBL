@@ -1,7 +1,7 @@
 // src/pages/Settings.js
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Check } from 'lucide-react';
-import { getStaff, addStaff, deleteStaff, getServicePrices, saveServicePrice, addNewService, deleteService, DEFAULT_SERVICE_PRICES } from '../lib/db';
+import { getStaff, addStaff, deleteStaff, getServicePrices, saveServicePrice, addNewService, deleteService } from '../lib/db';
 import { useAuth } from '../lib/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -54,24 +54,17 @@ export default function Settings() {
     if (!newService.priceF && !newService.priceM) { toast.error('Enter at least one price'); return; }
     setAddingService(true);
     try {
-      const { addDoc, collection: col } = await import('firebase/firestore');
-      const { db } = await import('../lib/firebase');
-      await addDoc(col(db, 'servicePrices'), {
-        name: newService.name.trim(),
-        gender: newService.gender || 'unisex',
-        priceF: parseFloat(newService.priceF) || 0,
-        priceM: parseFloat(newService.priceM) || 0,
-      });
+      await addNewService(newService.name.trim(), parseFloat(newService.priceF) || 0, parseFloat(newService.priceM) || 0, newService.gender || 'unisex');
       setServicePrices(await getServicePrices());
       setNewService({ name: '', price: '', priceF: '', priceM: '', gender: 'unisex' });
       toast.success('Service added!');
     } catch (e) {
-      toast.error('Failed to add service');
+      toast.error(e.message === 'Service already exists' ? 'This service already exists' : 'Failed to add service');
     } finally { setAddingService(false); }
   };
 
   const handleDeleteService = async (svc) => {
-    if (!window.confirm(\`Remove "\${svc.name}" from the service list?\`)) return;
+    if (!window.confirm('Remove "' + svc.name + '" from the service list?')) return;
     if (svc.id && svc.id !== svc.name) {
       await deleteService(svc.id);
     }
