@@ -11,6 +11,7 @@ export default function SubscriptionPage() {
   const [utr, setUtr] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState('monthly');
   const cfg = SUBSCRIPTION_CONFIG;
   const nextBilling = getNextBillingDate();
   const isPending = subscription?.pendingPaymentRequest;
@@ -32,7 +33,8 @@ export default function SubscriptionPage() {
     if (!utr.trim()) { toast.error('Enter your UTR / Transaction ID'); return; }
     setSubmitting(true);
     try {
-      await submitPaymentRequest(utr.trim(), cfg.monthlyFee, note);
+      const amount = selectedPlan === 'annual' ? cfg.annualFee : cfg.monthlyFee;
+      await submitPaymentRequest(utr.trim(), amount, note + (selectedPlan === 'annual' ? ' [ANNUAL PLAN]' : ' [MONTHLY PLAN]'));
       await refresh();
       setUtr(''); setNote('');
       toast.success('Payment submitted! We\'ll verify and activate within a few hours.');
