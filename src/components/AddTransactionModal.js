@@ -220,7 +220,7 @@ export default function AddTransactionModal({ customer, onClose, onSuccess }) {
           {/* Services checklist */}
           <div className="form-group mb-4">
             <label style={{ marginBottom: '8px', display: 'block' }}>Services & Pricing <span className="required">*</span></label>
-            <div style={{ maxHeight: '200px', overflowY: 'auto', border: '1px solid rgba(201,168,76,0.15)', borderRadius: 'var(--radius)', background: 'var(--obsidian-3)' }}>
+            <div className="bill-service-list">
               {servicePrices.map(svc => {
                 const sel = selectedServices.find(s => s.name === svc.name);
                 return (

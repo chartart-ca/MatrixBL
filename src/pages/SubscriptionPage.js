@@ -1,6 +1,6 @@
 // src/pages/SubscriptionPage.js
 import React, { useState } from 'react';
-import { CheckCircle, AlertTriangle, Clock, Shield, MessageCircle, ChevronDown, ChevronUp, RefreshCw, Send } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Clock, Shield, MessageCircle, ChevronDown, ChevronUp, RefreshCw, Send, Copy } from 'lucide-react';
 import { useSubscription } from '../lib/SubscriptionContext';
 import { SUBSCRIPTION_CONFIG, formatDate, getNextBillingDate, submitPaymentRequest } from '../lib/subscription';
 import toast from 'react-hot-toast';

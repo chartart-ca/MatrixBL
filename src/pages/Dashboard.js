@@ -63,27 +63,26 @@ export default function Dashboard({ onNavigate }) {
         {/* ── Alert Banners ── */}
         {!loading && bdayThisMonth.length > 0 && (
           <div className="alert-banner green">
-            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-              <Gift size={18} style={{ color: '#2ecc71', flexShrink: 0 }} />
-              <div>
-                <p style={{ color: '#2ecc71', fontSize: '13px', fontWeight: 500 }}>
-                  🎂 {bdayThisMonth.length} client{bdayThisMonth.length > 1 ? 's' : ''} eligible for birthday discount this month!
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flex: 1, minWidth: 0 }}>
+              <Gift size={16} style={{ color: '#2ecc71', flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
+                <p style={{ color: '#2ecc71', fontSize: '12px', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {bdayThisMonth.length} client{bdayThisMonth.length > 1 ? 's' : ''} eligible for birthday discount this month!
                 </p>
-                <p style={{ color: 'var(--text-muted)', fontSize: '11px', marginTop: '2px' }}>
+                <p style={{ color: 'var(--text-muted)', fontSize: '11px', marginTop: '1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {bdayThisMonth.slice(0, 3).map(c => `${c.firstName} ${c.lastName}`).join(', ')}{bdayThisMonth.length > 3 ? ` +${bdayThisMonth.length - 3} more` : ''}
                 </p>
               </div>
             </div>
-            <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('birthday')}>View Birthday Alerts →</button>
+            <button className="btn btn-ghost btn-sm" style={{ flexShrink: 0 }} onClick={() => onNavigate('birthday')}>View →</button>
           </div>
         )}
 
         {!loading && bdaySoon.length > 0 && (
           <div className="alert-banner amber">
             <Bell size={16} style={{ color: '#f39c12', flexShrink: 0 }} />
-            <p style={{ color: '#f39c12', fontSize: '12px' }}>
-              <strong>{bdaySoon.length} client{bdaySoon.length > 1 ? 's have' : ' has'}</strong> a birthday coming in the next 15 days —&nbsp;
-              {bdaySoon.slice(0, 3).map(c => `${c.firstName} (${c.dobMonth})`).join(', ')}
+            <p style={{ color: '#f39c12', fontSize: '12px', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <strong>{bdaySoon.length} client{bdaySoon.length > 1 ? 's have' : ' has'}</strong> a birthday in the next 15 days — {bdaySoon.slice(0, 3).map(c => `${c.firstName} (${c.dobMonth})`).join(', ')}
             </p>
           </div>
         )}

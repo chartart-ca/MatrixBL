@@ -213,8 +213,17 @@ export const DEFAULT_SERVICE_PRICES = [
 // Falls back to female price if gender unknown
 export function getServicePrice(svc, customerGender) {
   const g = (customerGender || '').toLowerCase();
-  if (g === 'male' && svc.priceM !== null && svc.priceM !== undefined) return svc.priceM;
-  return svc.priceF || svc.priceM || 0;
+  // Legacy single price support
+  if (svc.priceF === undefined && svc.priceM === undefined) {
+    return svc.price || 0;
+  }
+  if (g === 'male') {
+    // Male customer — use male price if set, else fall back to female
+    if (svc.priceM !== null && svc.priceM !== undefined && svc.priceM > 0) return svc.priceM;
+    return svc.priceF || 0;
+  }
+  // Female / non-binary / unknown — use female price
+  return svc.priceF !== null && svc.priceF !== undefined ? svc.priceF : (svc.priceM || 0);
 }
 
 export const SERVICE_LIST = DEFAULT_SERVICE_PRICES.map(s => s.name);

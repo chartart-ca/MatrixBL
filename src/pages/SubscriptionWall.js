@@ -1,6 +1,6 @@
 // src/pages/SubscriptionWall.js
 import React, { useState } from 'react';
-import { AlertCircle, CheckCircle, Clock, MessageCircle, Send } from 'lucide-react';
+import { AlertCircle, CheckCircle, Clock, MessageCircle, Send, Copy } from 'lucide-react';
 import { SUBSCRIPTION_CONFIG, formatDate, submitPaymentRequest } from '../lib/subscription';
 import { useSubscription } from '../lib/SubscriptionContext';
 import { useAuth } from '../lib/AuthContext';
