@@ -62,7 +62,7 @@ export default function Dashboard({ onNavigate }) {
 
         {/* ── Alert Banners ── */}
         {!loading && bdayThisMonth.length > 0 && (
-          <div style={{ background: 'rgba(39,174,96,0.07)', border: '1px solid rgba(39,174,96,0.25)', borderRadius: 'var(--radius-lg)', padding: '14px 18px', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+          <div className="alert-banner green">
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
               <Gift size={18} style={{ color: '#2ecc71', flexShrink: 0 }} />
               <div>
@@ -79,7 +79,7 @@ export default function Dashboard({ onNavigate }) {
         )}
 
         {!loading && bdaySoon.length > 0 && (
-          <div style={{ background: 'rgba(243,156,18,0.06)', border: '1px solid rgba(243,156,18,0.2)', borderRadius: 'var(--radius-lg)', padding: '14px 18px', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="alert-banner amber">
             <Bell size={16} style={{ color: '#f39c12', flexShrink: 0 }} />
             <p style={{ color: '#f39c12', fontSize: '12px' }}>
               <strong>{bdaySoon.length} client{bdaySoon.length > 1 ? 's have' : ' has'}</strong> a birthday coming in the next 15 days —&nbsp;

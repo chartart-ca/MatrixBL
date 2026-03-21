@@ -1,7 +1,6 @@
 // src/pages/SubscriptionWall.js
 import React, { useState } from 'react';
 import { AlertCircle, CheckCircle, Clock, MessageCircle, Send } from 'lucide-react';
-import UPIQRCode from '../components/UPIQRCode';
 import { SUBSCRIPTION_CONFIG, formatDate, submitPaymentRequest } from '../lib/subscription';
 import { useSubscription } from '../lib/SubscriptionContext';
 import { useAuth } from '../lib/AuthContext';
@@ -100,12 +99,23 @@ export default function SubscriptionWall({ subStatus }) {
                     </div>
                   </div>
 
-                  {/* QR Code */}
-                  <div style={{ marginBottom: '14px' }}>
-                    <p style={{ fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '12px', textAlign: 'center' }}>
-                      Step 1 — Scan & Pay
+                  {/* UPI Payment */}
+                  <div style={{ background: 'var(--obsidian-4)', border: '1px solid rgba(201,168,76,0.18)', borderRadius: 'var(--radius)', padding: '14px 16px', marginBottom: '14px' }}>
+                    <p style={{ fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '10px' }}>
+                      Step 1 — Pay via UPI
                     </p>
-                    <UPIQRCode size={160} />
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '8px' }}>
+                      <div>
+                        <p style={{ fontFamily: 'var(--font-display)', fontSize: '22px', color: 'var(--gold)' }}>{cfg.upiId}</p>
+                        <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>Google Pay · PhonePe · Paytm · Any UPI</p>
+                      </div>
+                      <button onClick={() => { navigator.clipboard.writeText(cfg.upiId); }} className="btn btn-ghost btn-sm" style={{ gap: '5px', flexShrink: 0 }}>
+                        <Copy size={12} /> Copy
+                      </button>
+                    </div>
+                    <div style={{ background: 'var(--obsidian-3)', borderRadius: 'var(--radius-sm)', padding: '8px 12px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      Pay <strong style={{ color: 'var(--gold)' }}>₹{cfg.monthlyFee.toLocaleString('en-IN')}</strong> to <strong>{cfg.upiName}</strong>
+                    </div>
                   </div>
 
                   <button className="btn btn-gold w-full" onClick={() => setStep('submit')} style={{ gap: '8px' }}>

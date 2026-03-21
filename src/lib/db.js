@@ -107,43 +107,112 @@ export async function deleteStaff(id) {
 export async function getServicePrices() {
   const snap = await getDocs(collection(db, 'servicePrices'));
   if (snap.empty) return DEFAULT_SERVICE_PRICES;
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  // Merge Firestore prices with default gender structure
+  const stored = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const storedMap = {};
+  stored.forEach(s => { storedMap[s.name] = s; });
+  // Return defaults but with stored prices overriding
+  return DEFAULT_SERVICE_PRICES.map(def => {
+    const stored = storedMap[def.name];
+    if (!stored) return def;
+    return {
+      ...def,
+      id: stored.id,
+      priceF: stored.priceF !== undefined ? stored.priceF : def.priceF,
+      priceM: stored.priceM !== undefined ? stored.priceM : def.priceM,
+      price: stored.price, // legacy single-price support
+    };
+  }).concat(
+    // Append any custom services not in defaults
+    stored.filter(s => !DEFAULT_SERVICE_PRICES.find(d => d.name === s.name))
+      .map(s => ({ ...s, gender: s.gender || 'unisex', priceF: s.priceF || s.price || 0, priceM: s.priceM || s.price || 0 }))
+  );
 }
 
-export async function saveServicePrice(name, price) {
+// priceType: 'priceF' | 'priceM'
+export async function saveServicePrice(name, priceValue, priceType = 'priceF') {
+  const parsed = parseFloat(priceValue) || 0;
+  const allSnap = await getDocs(collection(db, 'servicePrices'));
+  if (allSnap.empty) {
+    // First time — initialise all defaults to Firestore
+    await Promise.all(DEFAULT_SERVICE_PRICES.map(svc =>
+      addDoc(collection(db, 'servicePrices'), {
+        name: svc.name,
+        gender: svc.gender || 'unisex',
+        priceF: svc.name === name && priceType === 'priceF' ? parsed : (svc.priceF || 0),
+        priceM: svc.name === name && priceType === 'priceM' ? parsed : (svc.priceM || 0),
+      })
+    ));
+    return;
+  }
   const snap = await getDocs(query(collection(db, 'servicePrices'), where('name', '==', name)));
   if (!snap.empty) {
-    await updateDoc(doc(db, 'servicePrices', snap.docs[0].id), { price });
+    await updateDoc(doc(db, 'servicePrices', snap.docs[0].id), { [priceType]: parsed });
   } else {
-    await addDoc(collection(db, 'servicePrices'), { name, price });
+    const def = DEFAULT_SERVICE_PRICES.find(d => d.name === name) || {};
+    await addDoc(collection(db, 'servicePrices'), {
+      name, gender: def.gender || 'unisex',
+      priceF: priceType === 'priceF' ? parsed : (def.priceF || 0),
+      priceM: priceType === 'priceM' ? parsed : (def.priceM || 0),
+    });
   }
+}
+
+export async function addNewService(name, price) {
+  // Check not duplicate
+  const snap = await getDocs(query(collection(db, 'servicePrices'), where('name', '==', name)));
+  if (!snap.empty) throw new Error('Service already exists');
+  await addDoc(collection(db, 'servicePrices'), { name: name.trim(), price: parseFloat(price) || 0 });
+}
+
+export async function deleteService(id) {
+  const { deleteDoc } = await import('firebase/firestore');
+  await deleteDoc(doc(db, 'servicePrices', id));
 }
 
 // ─── SERVICE LIST & DEFAULT PRICES ───────────────────────────────────────────
 
+// gender: 'unisex' | 'female' | 'male'
 export const DEFAULT_SERVICE_PRICES = [
-  { name: 'Haircut', price: 300 },
-  { name: 'Hair Color', price: 1200 },
-  { name: 'Highlights', price: 2500 },
-  { name: 'Balayage', price: 4000 },
-  { name: 'Keratin Treatment', price: 3500 },
-  { name: 'Hair Spa', price: 800 },
-  { name: 'Blow Dry', price: 400 },
-  { name: 'Hair Straightening', price: 3000 },
-  { name: 'Hair Rebonding', price: 4500 },
-  { name: 'Facial', price: 900 },
-  { name: 'Cleanup', price: 500 },
-  { name: 'De-tan', price: 600 },
-  { name: 'Threading', price: 100 },
-  { name: 'Waxing', price: 700 },
-  { name: 'Manicure', price: 500 },
-  { name: 'Pedicure', price: 600 },
-  { name: 'Nail Art', price: 800 },
-  { name: 'Nail Extensions', price: 1500 },
-  { name: 'Bridal Makeup', price: 8000 },
-  { name: 'Party Makeup', price: 3000 },
-  { name: 'Skin Treatment', price: 1200 },
-  { name: 'Head Massage', price: 400 },
+  // ── Hair Services ──────────────────────────────────────────────────────
+  { name: 'Haircut', priceF: 400, priceM: 200, gender: 'unisex' },
+  { name: 'Hair Color', priceF: 1200, priceM: 800, gender: 'unisex' },
+  { name: 'Highlights', priceF: 2500, priceM: null, gender: 'female' },
+  { name: 'Balayage', priceF: 4000, priceM: null, gender: 'female' },
+  { name: 'Keratin Treatment', priceF: 3500, priceM: 2500, gender: 'unisex' },
+  { name: 'Hair Spa', priceF: 800, priceM: 600, gender: 'unisex' },
+  { name: 'Blow Dry', priceF: 400, priceM: null, gender: 'female' },
+  { name: 'Hair Straightening', priceF: 3000, priceM: null, gender: 'female' },
+  { name: 'Hair Rebonding', priceF: 4500, priceM: null, gender: 'female' },
+  // ── Skin Services ──────────────────────────────────────────────────────
+  { name: 'Facial', priceF: 900, priceM: 700, gender: 'unisex' },
+  { name: 'Cleanup', priceF: 500, priceM: 400, gender: 'unisex' },
+  { name: 'De-tan', priceF: 600, priceM: 500, gender: 'unisex' },
+  { name: 'Skin Treatment', priceF: 1200, priceM: 1000, gender: 'unisex' },
+  // ── Threading & Waxing ─────────────────────────────────────────────────
+  { name: 'Threading', priceF: 100, priceM: null, gender: 'female' },
+  { name: 'Waxing', priceF: 700, priceM: null, gender: 'female' },
+  // ── Nails ──────────────────────────────────────────────────────────────
+  { name: 'Manicure', priceF: 500, priceM: 400, gender: 'unisex' },
+  { name: 'Pedicure', priceF: 600, priceM: 500, gender: 'unisex' },
+  { name: 'Nail Art', priceF: 800, priceM: null, gender: 'female' },
+  { name: 'Nail Extensions', priceF: 1500, priceM: null, gender: 'female' },
+  // ── Makeup ─────────────────────────────────────────────────────────────
+  { name: 'Bridal Makeup', priceF: 8000, priceM: null, gender: 'female' },
+  { name: 'Party Makeup', priceF: 3000, priceM: null, gender: 'female' },
+  // ── General ────────────────────────────────────────────────────────────
+  { name: 'Head Massage', priceF: 400, priceM: 350, gender: 'unisex' },
+  { name: 'Beard Trim', priceF: null, priceM: 150, gender: 'male' },
+  { name: 'Beard Shaping', priceF: null, priceM: 250, gender: 'male' },
+  { name: 'Shave', priceF: null, priceM: 200, gender: 'male' },
 ];
+
+// Helper: get price for a service based on customer gender
+// Falls back to female price if gender unknown
+export function getServicePrice(svc, customerGender) {
+  const g = (customerGender || '').toLowerCase();
+  if (g === 'male' && svc.priceM !== null && svc.priceM !== undefined) return svc.priceM;
+  return svc.priceF || svc.priceM || 0;
+}
 
 export const SERVICE_LIST = DEFAULT_SERVICE_PRICES.map(s => s.name);

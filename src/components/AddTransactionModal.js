@@ -1,7 +1,7 @@
 // src/components/AddTransactionModal.js
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Gift, Shield, Clock, MessageCircle } from 'lucide-react';
-import { addTransaction, getServicePrices, getStaff } from '../lib/db';
+import { addTransaction, getServicePrices, getStaff, getServicePrice } from '../lib/db';
 import { checkBirthdayEligibility, markBirthdayDiscountRedeemed } from '../lib/birthday';
 import { generateReceipt, openWhatsApp } from '../lib/whatsapp';
 import toast from 'react-hot-toast';
@@ -37,7 +37,9 @@ export default function AddTransactionModal({ customer, onClose, onSuccess }) {
     setSelectedServices(prev => {
       const exists = prev.find(s => s.name === svc.name);
       if (exists) return prev.filter(s => s.name !== svc.name);
-      return [...prev, { name: svc.name, price: svc.price, qty: 1 }];
+      // Auto-select price based on customer gender
+      const price = getServicePrice(svc, customer.gender);
+      return [...prev, { name: svc.name, price, qty: 1 }];
     });
   };
 

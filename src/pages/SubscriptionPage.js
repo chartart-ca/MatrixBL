@@ -1,7 +1,6 @@
 // src/pages/SubscriptionPage.js
 import React, { useState } from 'react';
 import { CheckCircle, AlertTriangle, Clock, Shield, MessageCircle, ChevronDown, ChevronUp, RefreshCw, Send } from 'lucide-react';
-import UPIQRCode from '../components/UPIQRCode';
 import { useSubscription } from '../lib/SubscriptionContext';
 import { SUBSCRIPTION_CONFIG, formatDate, getNextBillingDate, submitPaymentRequest } from '../lib/subscription';
 import toast from 'react-hot-toast';
@@ -125,10 +124,21 @@ export default function SubscriptionPage() {
                 Pay via UPI, then submit your transaction ID. We verify and activate within a few hours.
               </p>
 
-              {/* Step 1 — QR Code */}
-              <div style={{ marginBottom: '14px' }}>
-                <p style={{ fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '12px', textAlign: 'center' }}>Step 1 — Scan & Pay</p>
-                <UPIQRCode size={170} />
+              {/* Step 1 — UPI */}
+              <div style={{ background: 'var(--obsidian-4)', border: '1px solid rgba(201,168,76,0.15)', borderRadius: 'var(--radius)', padding: '14px', marginBottom: '14px' }}>
+                <p style={{ fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '10px' }}>Step 1 — Pay via UPI</p>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '6px' }}>
+                  <div>
+                    <p style={{ fontFamily: 'var(--font-display)', fontSize: '22px', color: 'var(--gold)' }}>{cfg.upiId}</p>
+                    <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>GPay · PhonePe · Paytm · Any UPI</p>
+                  </div>
+                  <button onClick={() => { navigator.clipboard.writeText(cfg.upiId); }} className="btn btn-ghost btn-sm" style={{ gap: '5px', flexShrink: 0 }}>
+                    <Copy size={12} /> Copy UPI
+                  </button>
+                </div>
+                <div style={{ background: 'var(--obsidian-3)', borderRadius: 'var(--radius-sm)', padding: '8px 12px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Pay <strong style={{ color: 'var(--gold)' }}>₹{cfg.monthlyFee.toLocaleString('en-IN')}</strong> to <strong>{cfg.upiName}</strong>
+                </div>
               </div>
 
               {/* Step 2 — UTR */}
