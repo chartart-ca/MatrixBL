@@ -215,14 +215,17 @@ export default function AppointmentModal({ onClose, onSaved, defaultDate, defaul
 
           {/* Client */}
           <div className="form-group" style={{ marginBottom: '12px', position: 'relative' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between' }}>
-              <span>{form.isWalkIn ? 'Client Name' : 'Search Client'} *</span>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: 300, letterSpacing: '0.05em', textTransform: 'none' }}>
-                <input type="checkbox" checked={form.isWalkIn}
-                  onChange={e => setForm(p => ({ ...p, isWalkIn: e.target.checked, customerId: '', customerName: '', customerMobile: '' }))} />
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Walk-in</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
+              <label style={{ fontSize: '9px', letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                {form.isWalkIn ? 'Client Name' : 'Search Client'} *
               </label>
-            </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                <input type="checkbox" checked={form.isWalkIn}
+                  onChange={e => setForm(p => ({ ...p, isWalkIn: e.target.checked, customerId: '', customerName: '', customerMobile: '' }))}
+                  style={{ accentColor: 'var(--gold)', width: 13, height: 13, cursor: 'pointer' }} />
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-body)' }}>Walk-in</span>
+              </label>
+            </div>
             {form.isWalkIn ? (
               <input placeholder="Enter client name" value={form.customerName}
                 onChange={e => setForm(p => ({ ...p, customerName: e.target.value }))} />
