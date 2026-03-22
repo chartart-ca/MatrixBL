@@ -240,21 +240,21 @@ export async function deleteService(id) {
 // ─── APPOINTMENTS ────────────────────────────────────────────────────────────
 
 export async function getAppointmentsByDate(dateStr) {
-  // dateStr = "YYYY-MM-DD"
-  const snap = await getDocs(
-    query(collection(db, 'appointments'), where('date', '==', dateStr))
-  );
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  // Fetch all and filter client-side to avoid needing a Firestore index
+  const snap = await getDocs(collection(db, 'appointments'));
+  return snap.docs
+    .map(d => ({ id: d.id, ...d.data() }))
+    .filter(a => a.date === dateStr)
+    .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
 }
 
 export async function getAppointmentsByWeek(dates) {
-  // dates = array of "YYYY-MM-DD" strings
-  const snaps = await Promise.all(
-    dates.map(d => getDocs(query(collection(db, 'appointments'), where('date', '==', d))))
-  );
-  const all = snaps.flatMap(s => s.docs.map(d => ({ id: d.id, ...d.data() })));
-  return all.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+  const dateSet = new Set(dates);
+  const snap = await getDocs(collection(db, 'appointments'));
+  return snap.docs
+    .map(d => ({ id: d.id, ...d.data() }))
+    .filter(a => dateSet.has(a.date))
+    .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.startTime || '').localeCompare(b.startTime || ''));
 }
 
 export async function addAppointment(data) {
@@ -274,12 +274,13 @@ export async function deleteAppointment(id) {
 }
 
 export async function clearPastAppointments() {
-  // Auto-clear appointments older than today that are done or cancelled
+  // Fetch all and filter client-side — no index needed
   const today = new Date().toISOString().split('T')[0];
-  const snap = await getDocs(
-    query(collection(db, 'appointments'), where('date', '<', today))
-  );
-  const old = snap.docs.filter(d => ['done','cancelled'].includes(d.data().status));
+  const snap = await getDocs(collection(db, 'appointments'));
+  const old = snap.docs.filter(d => {
+    const data = d.data();
+    return data.date < today && ['done', 'cancelled'].includes(data.status);
+  });
   await Promise.all(old.map(d => deleteDoc(doc(db, 'appointments', d.id))));
   return old.length;
 }

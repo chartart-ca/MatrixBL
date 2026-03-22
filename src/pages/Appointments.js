@@ -10,7 +10,8 @@ const HOUR_H = 60; // px per hour in timeline
 
 // ── Overlap layout engine ─────────────────────────────────────────────────
 function layoutColumns(appts) {
-  const sorted = [...appts].sort((a, b) => timeToMins(a.startTime) - timeToMins(b.startTime));
+  const valid = appts.filter(a => a.startTime && a.endTime);
+  const sorted = [...valid].sort((a, b) => timeToMins(a.startTime) - timeToMins(b.startTime));
   const cols = [];
   sorted.forEach(appt => {
     const s = timeToMins(appt.startTime);
@@ -58,9 +59,17 @@ export default function Appointments() {
     setLoading(true);
     try {
       if (view === 'day') {
-        setAppointments(await getAppointmentsByDate(selectedDate));
+        const appts = await getAppointmentsByDate(selectedDate);
+        setAppointments(appts || []);
       } else {
-        setAppointments(await getAppointmentsByWeek(weekDates.map(isoDate)));
+        const appts = await getAppointmentsByWeek(weekDates.map(isoDate));
+        setAppointments(appts || []);
+      }
+    } catch (e) {
+      console.error('Failed to load appointments:', e);
+      setAppointments([]);
+      if (e?.message?.includes('index')) {
+        toast.error('Setting up appointments... Please refresh in a moment.');
       }
     } finally { setLoading(false); }
   }, [view, selectedDate, weekDates]);
@@ -69,8 +78,10 @@ export default function Appointments() {
 
   // Auto-clear old done/cancelled on mount
   useEffect(() => {
-    clearPastAppointments().then(n => { if (n > 0) loadAppointments(); });
-  }, []);
+    clearPastAppointments()
+      .then(n => { if (n > 0) loadAppointments(); })
+      .catch(e => console.error('Clear past appointments failed:', e));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const navigateDay = (dir) => {
     const d = new Date(selectedDate + 'T12:00:00');
@@ -106,6 +117,7 @@ export default function Appointments() {
   const pxPerMin = HOUR_H / 60;
 
   const getApptStyle = (appt, layout) => {
+    if (!appt.startTime || !appt.endTime) return { display: 'none' };
     const startM = timeToMins(appt.startTime) - SALON_START * 60;
     const durM   = appt.durationMins || 30;
     const cfg    = STATUS_CONFIG[appt.status] || STATUS_CONFIG.confirmed;
@@ -137,7 +149,10 @@ export default function Appointments() {
     return mins > 0 && mins < totalMins ? mins * pxPerMin : null;
   })();
 
-  const apptLayout = layoutColumns(dayAppts.filter(a => a.status !== 'cancelled'));
+  const apptLayout = (() => {
+    try { return layoutColumns(dayAppts.filter(a => a.status !== 'cancelled')); }
+    catch(e) { return {}; }
+  })();
   const todayApptCount = appointments.filter(a => a.status !== 'cancelled').length;
   const todayRevAppts  = appointments.filter(a => a.status === 'confirmed' || a.status === 'arrived');
 
@@ -276,7 +291,7 @@ export default function Appointments() {
                     <p style={{ color: 'var(--text-faint)', fontSize: '12px' }}>No appointments — click any slot to book</p>
                   </div>
                 )}
-                {!loading && dayAppts.map(appt => {
+                {!loading && dayAppts.filter(a => a.startTime && a.endTime).map(appt => {
                     const cfg = STATUS_CONFIG[appt.status] || STATUS_CONFIG.confirmed;
                     return (
                       <div key={appt.id} style={getApptStyle(appt, apptLayout)}>
