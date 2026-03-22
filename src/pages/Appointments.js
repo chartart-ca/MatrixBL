@@ -1,6 +1,6 @@
 // src/pages/Appointments.js
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, ChevronLeft, ChevronRight, Trash2, CalendarDays } from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, Trash2, CalendarDays, X } from 'lucide-react';
 import { getAppointmentsByDate, getAppointmentsByWeek, updateAppointmentStatus, deleteAppointment, clearPastAppointments } from '../lib/db';
 import { generateSlots, formatTime, timeToMins, isoDate, isToday, getWeekDates, formatDateLabel, STATUS_CONFIG, fmtDuration, SALON_START, SALON_END } from '../lib/appointments';
 import AppointmentModal from '../components/AppointmentModal';
