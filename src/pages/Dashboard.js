@@ -1,6 +1,6 @@
 // src/pages/Dashboard.js
 import React, { useEffect, useState } from 'react';
-import { Users, CreditCard, Calendar, Star, Gift, Bell, TrendingUp, RefreshCw, UserCheck, UserMinus } from 'lucide-react';
+import { Users, CreditCard, Calendar, Star, Gift, Bell, TrendingUp, RefreshCw, UserMinus } from 'lucide-react';
 import { getAllCustomers, getAllTransactions, getDashboardStats } from '../lib/db';
 import { checkBirthdayEligibility, currentMonthName } from '../lib/birthday';
 

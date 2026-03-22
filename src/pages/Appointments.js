@@ -1,6 +1,6 @@
 // src/pages/Appointments.js
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, ChevronLeft, ChevronRight, Clock, User, CheckCircle, XCircle, AlertCircle, Trash2, CalendarDays, RefreshCw } from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, Trash2, CalendarDays } from 'lucide-react';
 import { getAppointmentsByDate, getAppointmentsByWeek, updateAppointmentStatus, deleteAppointment, clearPastAppointments } from '../lib/db';
 import { generateSlots, formatTime, timeToMins, isoDate, isToday, getWeekDates, formatDateLabel, STATUS_CONFIG, fmtDuration, SALON_START, SALON_END } from '../lib/appointments';
 import AppointmentModal from '../components/AppointmentModal';
@@ -137,6 +137,7 @@ export default function Appointments() {
     return mins > 0 && mins < totalMins ? mins * pxPerMin : null;
   })();
 
+  const apptLayout = layoutColumns(dayAppts.filter(a => a.status !== 'cancelled'));
   const todayApptCount = appointments.filter(a => a.status !== 'cancelled').length;
   const todayRevAppts  = appointments.filter(a => a.status === 'confirmed' || a.status === 'arrived');
 
@@ -266,15 +267,16 @@ export default function Appointments() {
                 )}
 
                 {/* Appointment cards */}
-                {loading ? (
+                {loading && (
                   <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', color: 'var(--text-muted)', fontSize: '12px' }}>Loading...</div>
-                ) : (() => { const apptLayout = layoutColumns(dayAppts.filter(a => a.status !== 'cancelled')); return dayAppts.length === 0 ? (
+                )}
+                {!loading && dayAppts.length === 0 && (
                   <div style={{ position: 'absolute', top: '30%', left: '50%', transform: 'translateX(-50%)', textAlign: 'center' }}>
                     <CalendarDays size={28} style={{ color: 'var(--text-faint)', margin: '0 auto 10px', display: 'block' }} />
                     <p style={{ color: 'var(--text-faint)', fontSize: '12px' }}>No appointments — click any slot to book</p>
                   </div>
-                ) : (
-                  dayAppts.map(appt => {
+                )}
+                {!loading && dayAppts.map(appt => {
                     const cfg = STATUS_CONFIG[appt.status] || STATUS_CONFIG.confirmed;
                     return (
                       <div key={appt.id} style={getApptStyle(appt, apptLayout)}>
@@ -328,8 +330,7 @@ export default function Appointments() {
                         {appt.notes && <div style={{ fontSize: '9px', color: 'var(--text-faint)', marginTop: '3px', fontStyle: 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{appt.notes}</div>}
                       </div>
                     );
-                  })
-                )})()}
+                  })}
               </div>
             </div>
           </div>

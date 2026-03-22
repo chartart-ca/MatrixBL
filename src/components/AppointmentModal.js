@@ -1,6 +1,6 @@
 // src/components/AppointmentModal.js
 import React, { useState, useEffect } from 'react';
-import { X, Clock, User, Scissors, ChevronDown } from 'lucide-react';
+import { X, Clock, Scissors } from 'lucide-react';
 import { getAllCustomers, getServicePrices, getStaff, addAppointment, getAppointmentsByDate } from '../lib/db';
 import { calcDuration, fmtDuration, getFreeBlocks, formatTime, SALON_START, SALON_END, minsToTime, SERVICE_DURATIONS } from '../lib/appointments';
 import toast from 'react-hot-toast';
