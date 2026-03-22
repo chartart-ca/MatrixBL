@@ -1,7 +1,7 @@
 // src/pages/Dashboard.js
 import React, { useEffect, useState } from 'react';
-import { Users, CreditCard, Calendar, Star, Gift, Bell, TrendingUp, AlertCircle } from 'lucide-react';
-import { getAllCustomers, getAllTransactions } from '../lib/db';
+import { Users, CreditCard, Calendar, Star, Gift, Bell, TrendingUp, RefreshCw, UserCheck, UserMinus } from 'lucide-react';
+import { getAllCustomers, getAllTransactions, getDashboardStats } from '../lib/db';
 import { checkBirthdayEligibility, currentMonthName } from '../lib/birthday';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -17,7 +17,7 @@ function getDaysUntilBirthday(dobMonth) {
 }
 
 export default function Dashboard({ onNavigate }) {
-  const [stats, setStats] = useState({ customers: 0, revenue: 0, visits: 0, points: 0 });
+  const [stats, setStats] = useState(null);
   const [recentTxns, setRecentTxns] = useState([]);
   const [bdayThisMonth, setBdayThisMonth] = useState([]);
   const [bdaySoon, setBdaySoon] = useState([]);
@@ -26,10 +26,12 @@ export default function Dashboard({ onNavigate }) {
   useEffect(() => {
     async function load() {
       try {
-        const [customers, txns] = await Promise.all([getAllCustomers(), getAllTransactions()]);
-        const totalRevenue = txns.reduce((s, t) => s + (t.amountAfterDiscount || 0), 0);
-        const totalPoints = customers.reduce((s, c) => s + (c.loyaltyPoints || 0), 0);
-        setStats({ customers: customers.length, revenue: totalRevenue, visits: txns.length, points: totalPoints });
+        const [dashStats, customers, txns] = await Promise.all([
+          getDashboardStats(),
+          getAllCustomers(),
+          getAllTransactions(),
+        ]);
+        setStats(dashStats);
         setRecentTxns(txns.slice(0, 6));
         const thisMonth = currentMonthName();
         const eligible = customers.filter(c => c.dobMonth === thisMonth && checkBirthdayEligibility(c).eligible);
@@ -88,11 +90,55 @@ export default function Dashboard({ onNavigate }) {
         )}
 
         {/* ── Stats ── */}
-        <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px,1fr))' }}>
-          <div className="stat-card"><div className="stat-icon"><Users /></div><div className="stat-value">{loading ? '—' : fmt(stats.customers)}</div><div className="stat-label">Total Clients</div></div>
-          <div className="stat-card"><div className="stat-icon"><CreditCard /></div><div className="stat-value">₹{loading ? '—' : fmt(stats.revenue)}</div><div className="stat-label">Total Revenue</div></div>
-          <div className="stat-card"><div className="stat-icon"><Calendar /></div><div className="stat-value">{loading ? '—' : fmt(stats.visits)}</div><div className="stat-label">Total Visits</div></div>
-          <div className="stat-card"><div className="stat-icon"><Star /></div><div className="stat-value">{loading ? '—' : fmt(stats.points)}</div><div className="stat-label">Points Issued</div></div>
+        {/* Row 1 */}
+        <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '14px' }}>
+          <div className="stat-card">
+            <div className="stat-icon"><Users /></div>
+            <div className="stat-value">{loading ? '—' : fmt(stats?.totalClients)}</div>
+            <div className="stat-label">Total Clients</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon"><CreditCard /></div>
+            <div className="stat-value">₹{loading ? '—' : fmt(stats?.currentMonthRevenue)}</div>
+            <div className="stat-label">{loading ? 'This Month' : stats?.monthName} Revenue</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon"><Calendar /></div>
+            <div className="stat-value">{loading ? '—' : fmt(stats?.currentMonthVisits)}</div>
+            <div className="stat-label">{loading ? 'This Month' : stats?.monthName} Visits</div>
+          </div>
+        </div>
+        {/* Row 2 */}
+        <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '28px' }}>
+          <div className="stat-card">
+            <div className="stat-icon"><Star /></div>
+            <div className="stat-value">₹{loading ? '—' : fmt(stats?.totalRevenue)}</div>
+            <div className="stat-label">All-Time Revenue</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon"><RefreshCw /></div>
+            <div className="stat-value" style={{ color: '#2ecc71' }}>
+              {loading ? '—' : `${stats?.repeatPct}%`}
+            </div>
+            <div className="stat-label">Repeat Visitors</div>
+            {!loading && stats?.repeatCount > 0 && (
+              <div style={{ fontSize: '10px', color: 'var(--text-faint)', marginTop: '4px' }}>
+                {stats.repeatCount} clients
+              </div>
+            )}
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon"><UserMinus /></div>
+            <div className="stat-value" style={{ color: '#f39c12' }}>
+              {loading ? '—' : `${stats?.oneTimerPct}%`}
+            </div>
+            <div className="stat-label">One-Timers</div>
+            {!loading && stats?.oneTimerCount > 0 && (
+              <div style={{ fontSize: '10px', color: 'var(--text-faint)', marginTop: '4px' }}>
+                {stats.oneTimerCount} clients
+              </div>
+            )}
+          </div>
         </div>
 
         {/* ── Recent Transactions ── */}
