@@ -86,6 +86,60 @@ export async function getAllTransactions() {
   });
 }
 
+
+// ─── DASHBOARD STATS ─────────────────────────────────────────────────────────
+
+export async function getDashboardStats() {
+  const [custSnap, txnSnap] = await Promise.all([
+    getDocs(collection(db, 'customers')),
+    getDocs(collection(db, 'transactions')),
+  ]);
+
+  const customers = custSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const transactions = txnSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+  const thisMonthTxns = transactions.filter(t => {
+    const d = t.createdAt?.toDate?.() || new Date(t.createdAt || 0);
+    return d >= monthStart && d <= monthEnd;
+  });
+
+  const currentMonthRevenue = thisMonthTxns.reduce(
+    (sum, t) => sum + (parseFloat(t.amountAfterDiscount) || parseFloat(t.totalAmount) || 0), 0
+  );
+  const currentMonthVisits = thisMonthTxns.length;
+
+  const totalRevenue = transactions.reduce(
+    (sum, t) => sum + (parseFloat(t.amountAfterDiscount) || parseFloat(t.totalAmount) || 0), 0
+  );
+
+  const visitedCustomers = customers.filter(c => (c.visitCount || 0) >= 1);
+  const repeats    = visitedCustomers.filter(c => (c.visitCount || 0) >= 2);
+  const oneTimers  = visitedCustomers.filter(c => (c.visitCount || 0) === 1);
+  const totalVisited = visitedCustomers.length;
+
+  const repeatPct   = totalVisited > 0 ? Math.round((repeats.length   / totalVisited) * 100) : 0;
+  const oneTimerPct = totalVisited > 0 ? Math.round((oneTimers.length / totalVisited) * 100) : 0;
+
+  const totalPoints = customers.reduce((sum, c) => sum + (c.loyaltyPoints || 0), 0);
+
+  return {
+    totalClients: customers.length,
+    currentMonthRevenue,
+    currentMonthVisits,
+    totalRevenue,
+    repeatCount: repeats.length,
+    repeatPct,
+    oneTimerCount: oneTimers.length,
+    oneTimerPct,
+    totalPoints,
+    monthName: now.toLocaleString('en-IN', { month: 'long' }),
+  };
+}
+
 // ─── STAFF ────────────────────────────────────────────────────────────────────
 
 export async function getStaff() {
