@@ -81,7 +81,7 @@ export default function Appointments() {
     clearPastAppointments()
       .then(n => { if (n > 0) loadAppointments(); })
       .catch(e => console.error('Clear past appointments failed:', e));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line
 
   const navigateDay = (dir) => {
     const d = new Date(selectedDate + 'T12:00:00');
