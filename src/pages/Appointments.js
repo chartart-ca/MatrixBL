@@ -6,6 +6,28 @@ import { generateSlots, formatTime, timeToMins, isoDate, isToday, getWeekDates, 
 import AppointmentModal from '../components/AppointmentModal';
 import toast from 'react-hot-toast';
 
+
+class AppointmentsErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { hasError: false, error: null }; }
+  static getDerivedStateFromError(error) { return { hasError: true, error }; }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: '40px', textAlign: 'center', color: '#c9a84c' }}>
+          <div style={{ fontSize: '24px', marginBottom: '12px' }}>♛</div>
+          <p style={{ fontSize: '14px', marginBottom: '8px' }}>Appointments couldn't load.</p>
+          <p style={{ fontSize: '12px', color: '#5a4e42', marginBottom: '20px' }}>{String(this.state.error)}</p>
+          <button onClick={() => this.setState({ hasError: false, error: null })}
+            style={{ background: 'rgba(201,168,76,0.15)', border: '1px solid rgba(201,168,76,0.3)', color: '#c9a84c', padding: '8px 20px', borderRadius: '6px', cursor: 'pointer', fontFamily: 'Montserrat,sans-serif', fontSize: '12px' }}>
+            Try Again
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const HOUR_H = 60; // px per hour in timeline
 
 // ── Overlap layout engine ─────────────────────────────────────────────────
@@ -46,7 +68,7 @@ function layoutColumns(appts) {
 
 
 
-export default function Appointments() {
+function AppointmentsInner() {
   const [view, setView] = useState('day'); // 'day' | 'week'
   const [selectedDate, setSelectedDate] = useState(isoDate(new Date()));
   const [appointments, setAppointments] = useState([]);
@@ -117,30 +139,33 @@ export default function Appointments() {
   const pxPerMin = HOUR_H / 60;
 
   const getApptStyle = (appt, layout) => {
-    if (!appt.startTime || !appt.endTime) return { display: 'none' };
-    const startM = timeToMins(appt.startTime) - SALON_START * 60;
-    const durM   = appt.durationMins || 30;
-    const cfg    = STATUS_CONFIG[appt.status] || STATUS_CONFIG.confirmed;
-    const { col = 0, total = 1 } = layout?.[appt.id] || {};
-    const gapPx = 6;
-    const totalGap = (total - 1) * gapPx;
-    const widthPct = `calc((100% - 16px - ${totalGap}px) / ${total})`;
-    const leftVal  = `calc(8px + ${col} * ((100% - 16px - ${totalGap}px) / ${total} + ${gapPx}px))`;
-    return {
-      position: 'absolute',
-      top: startM * pxPerMin,
-      left: leftVal,
-      width: widthPct,
-      height: Math.max(durM * pxPerMin - 2, 28),
-      background: cfg.bg,
-      border: `1px solid ${cfg.border}`,
-      borderLeft: `3px solid ${cfg.color}`,
-      borderRadius: '4px',
-      padding: '5px 8px',
-      overflow: 'hidden',
-      cursor: 'pointer',
-      zIndex: 2,
-    };
+    try {
+      if (!appt || !appt.startTime || !appt.endTime) return { display: 'none' };
+      const startM = timeToMins(appt.startTime) - SALON_START * 60;
+      if (startM < 0) return { display: 'none' };
+      const durM = appt.durationMins || 30;
+      const cfg  = STATUS_CONFIG[appt.status] || STATUS_CONFIG.confirmed;
+      const { col = 0, total = 1 } = (layout && layout[appt.id]) ? layout[appt.id] : { col: 0, total: 1 };
+      const colW   = Math.floor(100 / total);
+      const leftPct = col * colW;
+      return {
+        position: 'absolute',
+        top: startM * pxPerMin,
+        left: `calc(${leftPct}% + 8px)`,
+        width: `calc(${colW}% - 12px)`,
+        height: Math.max(durM * pxPerMin - 2, 28),
+        background: cfg.bg,
+        border: '1px solid ' + cfg.border,
+        borderLeft: '3px solid ' + cfg.color,
+        borderRadius: '4px',
+        padding: '5px 8px',
+        overflow: 'hidden',
+        cursor: 'pointer',
+        zIndex: 2,
+      };
+    } catch(e) {
+      return { display: 'none' };
+    }
   };
 
   const nowTop = (() => {
@@ -439,5 +464,13 @@ export default function Appointments() {
         />
       )}
     </div>
+  );
+}
+
+export default function Appointments() {
+  return (
+    <AppointmentsErrorBoundary>
+      <AppointmentsInner />
+    </AppointmentsErrorBoundary>
   );
 }
