@@ -325,7 +325,7 @@ export default function Settings() {
               Force Sign Out Everyone
             </button>
           </div>
-        )}}
+        )}
       </div>
     </div>
   );
