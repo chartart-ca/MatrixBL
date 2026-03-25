@@ -312,10 +312,8 @@ export default function Settings() {
                 <button type="submit" className="btn btn-gold" disabled={loading}>{loading ? 'Updating...' : 'Update Password'}</button>
               </form>
             )}
-          </div>
-        )
 
-        {tab === 'password' && (
+
           <div className="card" style={{ marginTop: '16px', borderColor: 'rgba(231,76,60,0.2)' }}>
             <h3 className="font-display" style={{ fontSize: '18px', fontWeight: 400, marginBottom: '6px', color: '#e74c3c' }}>Force Logout All Sessions</h3>
             <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px', lineHeight: 1.7 }}>
@@ -325,7 +323,10 @@ export default function Settings() {
               Force Sign Out Everyone
             </button>
           </div>
+          </div>
         )}
+
+
       </div>
     </div>
   );
