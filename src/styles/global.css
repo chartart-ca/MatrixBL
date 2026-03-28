@@ -21,9 +21,9 @@
   --obsidian-6:    #2a2a32;
 
   --text-primary:  #f0ead8;
-  --text-secondary:#b8a898;
-  --text-muted:    #6b5e50;
-  --text-faint:    #3d3530;
+  --text-secondary:#d4c8b8;
+  --text-muted:    #9a8878;
+  --text-faint:    #5a5048;
 
   --danger:        #c0392b;
   --danger-glow:   rgba(192,57,43,0.15);
@@ -122,6 +122,8 @@ body::before {
   font-size: 30px;
   display: block;
   margin-bottom: 10px;
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(255,255,255,0.8), 0 0 20px rgba(255,255,255,0.4);
   animation: float 4s ease-in-out infinite;
 }
 @keyframes float {
@@ -143,8 +145,8 @@ body::before {
   font-size: 8.5px;
   letter-spacing: 0.35em;
   text-transform: uppercase;
-  color: var(--text-faint);
-  font-weight: 400;
+  color: var(--text-muted);
+  font-weight: 500;
   display: block;
   margin-top: 6px;
 }
@@ -155,7 +157,7 @@ body::before {
   font-size: 8px;
   letter-spacing: 0.35em;
   text-transform: uppercase;
-  color: var(--text-faint);
+  color: var(--text-muted);
   padding: 0 24px 8px;
   margin-top: 20px;
 }
@@ -252,7 +254,7 @@ body::before {
   font-size: 9px;
   letter-spacing: 0.35em;
   text-transform: uppercase;
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-weight: 400;
   margin-bottom: 6px;
 }
@@ -345,7 +347,7 @@ body::before {
   font-size: 9px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 /* ─── FORMS ─────────────────────────────────────────────────────────────── */
@@ -358,7 +360,7 @@ body::before {
   font-size: 9px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-weight: 500;
 }
 .form-group label .required { color: var(--gold); margin-left: 2px; }
@@ -473,7 +475,7 @@ thead th {
   font-size: 9px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-light);
   font-weight: 500;
   padding: 10px 14px;
   border-bottom: 1px solid rgba(201,168,76,0.15);
@@ -481,7 +483,7 @@ thead th {
 }
 tbody td {
   padding: 13px 14px;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-size: 12.5px;
   border-bottom: 1px solid rgba(255,255,255,0.025);
   transition: color 0.15s;

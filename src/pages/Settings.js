@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Check } from 'lucide-react';
 import { getStaff, addStaff, deleteStaff, getServicePrices, saveServicePrice, addNewService, deleteService } from '../lib/db';
+import { db } from '../lib/firebase';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useAuth } from '../lib/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -70,6 +72,19 @@ export default function Settings() {
     }
     setServicePrices(await getServicePrices());
     toast.success('Service removed');
+  };
+
+  const handleForceLogout = async () => {
+    if (!window.confirm('This will immediately log out ALL active sessions on all devices. You will need to log in again. Continue?')) return;
+    try {
+      const credRef = doc(db, 'settings', 'credentials');
+      const snap = await getDoc(credRef);
+      const currentVer = snap.data()?.sessionVersion ?? 1;
+      await setDoc(credRef, { ...snap.data(), sessionVersion: currentVer + 1 });
+      toast.success('All sessions invalidated. Everyone will be logged out within 60 seconds.');
+    } catch {
+      toast.error('Failed. Please try again.');
+    }
   };
 
   const handleChangePw = async e => {
@@ -297,8 +312,21 @@ export default function Settings() {
                 <button type="submit" className="btn btn-gold" disabled={loading}>{loading ? 'Updating...' : 'Update Password'}</button>
               </form>
             )}
+
+
+          <div className="card" style={{ marginTop: '16px', borderColor: 'rgba(231,76,60,0.2)' }}>
+            <h3 className="font-display" style={{ fontSize: '18px', fontWeight: 400, marginBottom: '6px', color: '#e74c3c' }}>Force Logout All Sessions</h3>
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px', lineHeight: 1.7 }}>
+              Immediately invalidates all active sessions on all devices. Anyone currently logged in will be signed out within 60 seconds. Use this after changing the password or if you suspect unauthorised access.
+            </p>
+            <button className="btn btn-danger" onClick={handleForceLogout}>
+              Force Sign Out Everyone
+            </button>
+          </div>
           </div>
         )}
+
+
       </div>
     </div>
   );

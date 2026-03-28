@@ -13,11 +13,12 @@ import Settings from './pages/Settings';
 import BirthdayAlerts from './pages/BirthdayAlerts';
 import Campaigns from './pages/Campaigns';
 import StaffInsights from './pages/StaffInsights';
+import Appointments from './pages/Appointments';
 import SubscriptionWall from './pages/SubscriptionWall';
 import SubscriptionPage from './pages/SubscriptionPage';
 import {
   LayoutDashboard, Users, UserPlus, Settings as SettingsIcon,
-  LogOut, Gift, MessageSquare, TrendingUp, CreditCard, AlertTriangle
+  LogOut, Gift, MessageSquare, TrendingUp, CreditCard, AlertTriangle, CalendarDays
 } from 'lucide-react';
 
 function Shell() {
@@ -53,6 +54,7 @@ function Shell() {
       case 'birthday': return <BirthdayAlerts onSelectCustomer={selectCustomer} />;
       case 'campaigns': return <Campaigns />;
       case 'staff-insights': return <StaffInsights />;
+      case 'appointments': return <Appointments />;
       case 'subscription': return <SubscriptionPage />;
       default: return <Dashboard onNavigate={nav} />;
     }
@@ -64,6 +66,7 @@ function Shell() {
     { id: 'add', label: 'Add New Client', icon: <UserPlus size={16} /> },
     { id: 'birthday', label: 'Birthday Alerts', icon: <Gift size={16} /> },
     { id: 'campaigns', label: 'Campaigns', icon: <MessageSquare size={16} /> },
+    { id: 'appointments', label: 'Appointments', icon: <CalendarDays size={16} /> },
     { id: 'staff-insights', label: 'Staff Insights', icon: <TrendingUp size={16} /> },
   ];
 
@@ -73,6 +76,7 @@ function Shell() {
     { id: 'add', label: 'Add', icon: <UserPlus size={20} /> },
     { id: 'birthday', label: "B'days", icon: <Gift size={20} /> },
     { id: 'campaigns', label: 'Campaign', icon: <MessageSquare size={20} /> },
+    { id: 'appointments', label: 'Calendar', icon: <CalendarDays size={20} /> },
     { id: 'staff-insights', label: 'Insights', icon: <TrendingUp size={20} /> },
     { id: 'settings', label: 'Settings', icon: <SettingsIcon size={20} /> },
   ];

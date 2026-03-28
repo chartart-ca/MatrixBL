@@ -11,6 +11,7 @@ export default function SubscriptionPage() {
   const [utr, setUtr] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState('monthly');
   const cfg = SUBSCRIPTION_CONFIG;
   const nextBilling = getNextBillingDate();
   const isPending = subscription?.pendingPaymentRequest;
@@ -32,7 +33,8 @@ export default function SubscriptionPage() {
     if (!utr.trim()) { toast.error('Enter your UTR / Transaction ID'); return; }
     setSubmitting(true);
     try {
-      await submitPaymentRequest(utr.trim(), cfg.monthlyFee, note);
+      const amount = selectedPlan === 'annual' ? cfg.annualFee : cfg.monthlyFee;
+      await submitPaymentRequest(utr.trim(), amount, note + (selectedPlan === 'annual' ? ' [ANNUAL PLAN]' : ' [MONTHLY PLAN]'));
       await refresh();
       setUtr(''); setNote('');
       toast.success('Payment submitted! We\'ll verify and activate within a few hours.');
@@ -124,20 +126,41 @@ export default function SubscriptionPage() {
                 Pay via UPI, then submit your transaction ID. We verify and activate within a few hours.
               </p>
 
-              {/* Step 1 — UPI */}
-              <div style={{ background: 'var(--obsidian-4)', border: '1px solid rgba(201,168,76,0.15)', borderRadius: 'var(--radius)', padding: '14px', marginBottom: '14px' }}>
-                <p style={{ fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '10px' }}>Step 1 — Pay via UPI</p>
+              {/* Plan selector */}
+              <p style={{ fontSize: '9px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '10px' }}>Step 1 — Choose Plan & Pay via UPI</p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '12px' }}>
+                {/* Monthly */}
+                <div onClick={() => setSelectedPlan('monthly')}
+                  style={{ background: selectedPlan === 'monthly' ? 'rgba(201,168,76,0.08)' : 'var(--obsidian-4)', border: `1px solid ${selectedPlan === 'monthly' ? 'rgba(201,168,76,0.5)' : 'rgba(201,168,76,0.12)'}`, borderRadius: 'var(--radius)', padding: '12px', cursor: 'pointer', transition: 'all 0.15s' }}>
+                  <div style={{ fontSize: '9px', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '5px' }}>Monthly</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', color: 'var(--gold)', lineHeight: 1 }}>₹2,499</div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '3px' }}>per month</div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-faint)', marginTop: '6px', lineHeight: 1.5 }}>Due by 10th monthly</div>
+                </div>
+                {/* Annual */}
+                <div onClick={() => setSelectedPlan('annual')}
+                  style={{ background: selectedPlan === 'annual' ? 'rgba(201,168,76,0.08)' : 'var(--obsidian-4)', border: `2px solid ${selectedPlan === 'annual' ? 'rgba(201,168,76,0.5)' : 'rgba(201,168,76,0.12)'}`, borderRadius: 'var(--radius)', padding: '12px', cursor: 'pointer', transition: 'all 0.15s', position: 'relative' }}>
+                  <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', background: 'var(--gold)', color: 'var(--obsidian)', fontSize: '7px', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', padding: '2px 8px', borderRadius: '0 0 5px 5px', whiteSpace: 'nowrap' }}>Best Value</div>
+                  <div style={{ fontSize: '9px', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '5px', marginTop: '10px' }}>Annual</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', color: 'var(--gold)', lineHeight: 1 }}>₹21,499</div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '3px' }}>per year · ~₹1,792/mo</div>
+                  <div style={{ fontSize: '10px', color: '#2ecc71', marginTop: '4px', fontWeight: 500 }}>Save ₹8,489</div>
+                </div>
+              </div>
+
+              {/* UPI details */}
+              <div style={{ background: 'var(--obsidian-4)', border: '1px solid rgba(201,168,76,0.15)', borderRadius: 'var(--radius)', padding: '12px 14px', marginBottom: '14px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '6px' }}>
                   <div>
-                    <p style={{ fontFamily: 'var(--font-display)', fontSize: '22px', color: 'var(--gold)' }}>{cfg.upiId}</p>
+                    <p style={{ fontFamily: 'var(--font-display)', fontSize: '20px', color: 'var(--gold)' }}>{cfg.upiId}</p>
                     <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>GPay · PhonePe · Paytm · Any UPI</p>
                   </div>
                   <button onClick={() => { navigator.clipboard.writeText(cfg.upiId); }} className="btn btn-ghost btn-sm" style={{ gap: '5px', flexShrink: 0 }}>
                     <Copy size={12} /> Copy UPI
                   </button>
                 </div>
-                <div style={{ background: 'var(--obsidian-3)', borderRadius: 'var(--radius-sm)', padding: '8px 12px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                  Pay <strong style={{ color: 'var(--gold)' }}>₹{cfg.monthlyFee.toLocaleString('en-IN')}</strong> to <strong>{cfg.upiName}</strong>
+                <div style={{ background: 'var(--obsidian-3)', borderRadius: 'var(--radius-sm)', padding: '7px 12px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Pay <strong style={{ color: 'var(--gold)' }}>₹{selectedPlan === 'annual' ? '21,499' : '2,499'}</strong> to <strong>{cfg.upiName}</strong>
                 </div>
               </div>
 
@@ -167,7 +190,7 @@ export default function SubscriptionPage() {
 
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button className="btn btn-gold" style={{ flex: 1, gap: '6px' }} onClick={handleSubmit} disabled={submitting}>
-                  <Send size={14} />{submitting ? 'Submitting...' : 'Submit for Verification'}
+                  <Send size={14} />{submitting ? 'Submitting...' : `Submit ₹${selectedPlan === 'annual' ? '21,499' : '2,499'} for Verification`}
                 </button>
                 {utr && (
                   <button className="btn btn-ghost btn-sm" onClick={openWhatsApp} style={{ gap: '5px', flexShrink: 0 }} title="Also notify via WhatsApp">

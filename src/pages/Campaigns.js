@@ -1,6 +1,6 @@
 // src/pages/Campaigns.js
 import React, { useState, useEffect } from 'react';
-import { MessageCircle, Send, Users, ChevronDown, ChevronUp, Copy, Check } from 'lucide-react';
+import { MessageCircle, Send, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { getAllCustomers } from '../lib/db';
 import { CAMPAIGN_TEMPLATES, generateCampaignMessage, openWhatsApp } from '../lib/whatsapp';
 import toast from 'react-hot-toast';
