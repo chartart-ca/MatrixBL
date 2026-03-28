@@ -192,6 +192,13 @@ export async function getServicePrices() {
   );
 }
 
+// Synchronous helper — returns the correct price for a service given customer gender
+export function getServicePrice(svc, gender) {
+  if (!svc) return 0;
+  if (gender === 'male' || gender === 'Male') return svc.priceM ?? svc.price ?? 0;
+  return svc.priceF ?? svc.price ?? 0;
+}
+
 // priceType: 'priceF' | 'priceM'
 export async function saveServicePrice(name, priceValue, priceType = 'priceF') {
   const parsed = parseFloat(priceValue) || 0;
