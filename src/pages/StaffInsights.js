@@ -1,6 +1,6 @@
 // src/pages/StaffInsights.js
 import React, { useEffect, useState } from 'react';
-import { Award, Users } from 'lucide-react';
+import { TrendingUp, Award, Users, CreditCard, Calendar } from 'lucide-react';
 import { getAllTransactions, getStaff } from '../lib/db';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];

@@ -5,8 +5,6 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firest
 export const SUBSCRIPTION_CONFIG = {
   trialDays: 30,
   monthlyFee: 2499,
-  annualFee: 21499,
-  annualSavings: 8489, // 2499*12 - 21499
   upiId: 'digisolutions@upi',
   upiName: 'Digi Solutions',
   supportContact: '+91 98765 43210',
@@ -46,21 +44,16 @@ export function evaluateStatus(sub) {
 
   if (sub.status === 'trial') {
     const trialEnd = new Date(sub.trialEndDate);
-    const totalDays = SUBSCRIPTION_CONFIG.trialDays;
     const daysLeft = Math.ceil((trialEnd - now) / 86400000);
-    const progress = Math.round(((totalDays - daysLeft) / totalDays) * 100);
     if (now > trialEnd) return { active: false, status: 'trial_expired', daysLeft: 0, trialEnd };
-    return { active: true, status: 'trial', daysLeft, trialEnd, warningMode: daysLeft <= 5, progress };
+    return { active: true, status: 'trial', daysLeft, trialEnd, warningMode: daysLeft <= 5 };
   }
 
   if (sub.status === 'active') {
     const paidUntil = new Date(sub.paidUntil);
     const daysLeft = Math.ceil((paidUntil - now) / 86400000);
-    const isAnnual = sub.plan === 'annual' || daysLeft > 35;
-    const totalDays = isAnnual ? 365 : 30;
-    const progress = Math.round(((totalDays - daysLeft) / totalDays) * 100);
     if (now > paidUntil) return { active: false, status: 'expired', daysLeft: 0, paidUntil };
-    return { active: true, status: 'active', daysLeft, paidUntil, warningMode: daysLeft <= 5, isAnnual, progress };
+    return { active: true, status: 'active', daysLeft, paidUntil, warningMode: daysLeft <= 5 };
   }
 
   if (sub.status === 'suspended') return { active: false, status: 'suspended', daysLeft: 0 };

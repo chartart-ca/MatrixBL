@@ -86,60 +86,6 @@ export async function getAllTransactions() {
   });
 }
 
-
-// ─── DASHBOARD STATS ─────────────────────────────────────────────────────────
-
-export async function getDashboardStats() {
-  const [custSnap, txnSnap] = await Promise.all([
-    getDocs(collection(db, 'customers')),
-    getDocs(collection(db, 'transactions')),
-  ]);
-
-  const customers = custSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-  const transactions = txnSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-  const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-
-  const thisMonthTxns = transactions.filter(t => {
-    const d = t.createdAt?.toDate?.() || new Date(t.createdAt || 0);
-    return d >= monthStart && d <= monthEnd;
-  });
-
-  const currentMonthRevenue = thisMonthTxns.reduce(
-    (sum, t) => sum + (parseFloat(t.amountAfterDiscount) || parseFloat(t.totalAmount) || 0), 0
-  );
-  const currentMonthVisits = thisMonthTxns.length;
-
-  const totalRevenue = transactions.reduce(
-    (sum, t) => sum + (parseFloat(t.amountAfterDiscount) || parseFloat(t.totalAmount) || 0), 0
-  );
-
-  const visitedCustomers = customers.filter(c => (c.visitCount || 0) >= 1);
-  const repeats    = visitedCustomers.filter(c => (c.visitCount || 0) >= 2);
-  const oneTimers  = visitedCustomers.filter(c => (c.visitCount || 0) === 1);
-  const totalVisited = visitedCustomers.length;
-
-  const repeatPct   = totalVisited > 0 ? Math.round((repeats.length   / totalVisited) * 100) : 0;
-  const oneTimerPct = totalVisited > 0 ? Math.round((oneTimers.length / totalVisited) * 100) : 0;
-
-  const totalPoints = customers.reduce((sum, c) => sum + (c.loyaltyPoints || 0), 0);
-
-  return {
-    totalClients: customers.length,
-    currentMonthRevenue,
-    currentMonthVisits,
-    totalRevenue,
-    repeatCount: repeats.length,
-    repeatPct,
-    oneTimerCount: oneTimers.length,
-    oneTimerPct,
-    totalPoints,
-    monthName: now.toLocaleString('en-IN', { month: 'long' }),
-  };
-}
-
 // ─── STAFF ────────────────────────────────────────────────────────────────────
 
 export async function getStaff() {
@@ -160,35 +106,25 @@ export async function deleteStaff(id) {
 export async function getServicePrices() {
   const snap = await getDocs(collection(db, 'servicePrices'));
   if (snap.empty) return DEFAULT_SERVICE_PRICES;
-
-  const storedDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  // Merge Firestore prices with default gender structure
+  const stored = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   const storedMap = {};
-  storedDocs.forEach(s => { storedMap[s.name] = s; });
-
+  stored.forEach(s => { storedMap[s.name] = s; });
+  // Return defaults but with stored prices overriding
   return DEFAULT_SERVICE_PRICES.map(def => {
-    const s = storedMap[def.name];
-    if (!s) return def; // not in Firestore yet — use default
-
-    // Handle legacy single-price format (old 'price' field, no priceF/priceM)
-    const isLegacy = s.priceF === undefined && s.priceM === undefined && s.price !== undefined;
-
+    const stored = storedMap[def.name];
+    if (!stored) return def;
     return {
       ...def,
-      id: s.id,
-      // If legacy format: use stored price for both genders
-      // If new format: use stored priceF/priceM, fall back to default if missing
-      priceF: isLegacy ? s.price : (s.priceF !== undefined ? s.priceF : def.priceF),
-      priceM: isLegacy ? s.price : (s.priceM !== undefined ? s.priceM : def.priceM),
+      id: stored.id,
+      priceF: stored.priceF !== undefined ? stored.priceF : def.priceF,
+      priceM: stored.priceM !== undefined ? stored.priceM : def.priceM,
+      price: stored.price, // legacy single-price support
     };
   }).concat(
-    storedDocs
-      .filter(s => !DEFAULT_SERVICE_PRICES.find(d => d.name === s.name))
-      .map(s => ({
-        ...s,
-        gender: s.gender || 'unisex',
-        priceF: s.priceF !== undefined ? s.priceF : (s.price || 0),
-        priceM: s.priceM !== undefined ? s.priceM : (s.price || 0),
-      }))
+    // Append any custom services not in defaults
+    stored.filter(s => !DEFAULT_SERVICE_PRICES.find(d => d.name === s.name))
+      .map(s => ({ ...s, gender: s.gender || 'unisex', priceF: s.priceF || s.price || 0, priceM: s.priceM || s.price || 0 }))
   );
 }
 
@@ -234,55 +170,6 @@ export async function addNewService(name, priceF = 0, priceM = 0, gender = 'unis
 
 export async function deleteService(id) {
   await deleteDoc(doc(db, 'servicePrices', id));
-}
-
-
-// ─── APPOINTMENTS ────────────────────────────────────────────────────────────
-
-export async function getAppointmentsByDate(dateStr) {
-  // Fetch all and filter client-side to avoid needing a Firestore index
-  const snap = await getDocs(collection(db, 'appointments'));
-  return snap.docs
-    .map(d => ({ id: d.id, ...d.data() }))
-    .filter(a => a.date === dateStr)
-    .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
-}
-
-export async function getAppointmentsByWeek(dates) {
-  const dateSet = new Set(dates);
-  const snap = await getDocs(collection(db, 'appointments'));
-  return snap.docs
-    .map(d => ({ id: d.id, ...d.data() }))
-    .filter(a => dateSet.has(a.date))
-    .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.startTime || '').localeCompare(b.startTime || ''));
-}
-
-export async function addAppointment(data) {
-  return addDoc(collection(db, 'appointments'), {
-    ...data,
-    status: 'confirmed',
-    createdAt: serverTimestamp(),
-  });
-}
-
-export async function updateAppointmentStatus(id, status) {
-  await updateDoc(doc(db, 'appointments', id), { status });
-}
-
-export async function deleteAppointment(id) {
-  await deleteDoc(doc(db, 'appointments', id));
-}
-
-export async function clearPastAppointments() {
-  // Fetch all and filter client-side — no index needed
-  const today = new Date().toISOString().split('T')[0];
-  const snap = await getDocs(collection(db, 'appointments'));
-  const old = snap.docs.filter(d => {
-    const data = d.data();
-    return data.date < today && ['done', 'cancelled'].includes(data.status);
-  });
-  await Promise.all(old.map(d => deleteDoc(doc(db, 'appointments', d.id))));
-  return old.length;
 }
 
 // ─── SERVICE LIST & DEFAULT PRICES ───────────────────────────────────────────
