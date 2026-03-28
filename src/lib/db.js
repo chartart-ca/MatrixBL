@@ -288,55 +288,136 @@ export async function clearPastAppointments() {
 // ─── SERVICE LIST & DEFAULT PRICES ───────────────────────────────────────────
 
 // gender: 'unisex' | 'female' | 'male'
+// Prices from Matrix Beauty Lounge official price menu (PDF)
 export const DEFAULT_SERVICE_PRICES = [
-  // ── Hair Services ──────────────────────────────────────────────────────
-  { name: 'Haircut', priceF: 400, priceM: 200, gender: 'unisex' },
-  { name: 'Hair Color', priceF: 1200, priceM: 800, gender: 'unisex' },
-  { name: 'Highlights', priceF: 2500, priceM: null, gender: 'female' },
-  { name: 'Balayage', priceF: 4000, priceM: null, gender: 'female' },
-  { name: 'Keratin Treatment', priceF: 3500, priceM: 2500, gender: 'unisex' },
-  { name: 'Hair Spa', priceF: 800, priceM: 600, gender: 'unisex' },
-  { name: 'Blow Dry', priceF: 400, priceM: null, gender: 'female' },
-  { name: 'Hair Straightening', priceF: 3000, priceM: null, gender: 'female' },
-  { name: 'Hair Rebonding', priceF: 4500, priceM: null, gender: 'female' },
-  // ── Skin Services ──────────────────────────────────────────────────────
-  { name: 'Facial', priceF: 900, priceM: 700, gender: 'unisex' },
-  { name: 'Cleanup', priceF: 500, priceM: 400, gender: 'unisex' },
-  { name: 'De-tan', priceF: 600, priceM: 500, gender: 'unisex' },
-  { name: 'Skin Treatment', priceF: 1200, priceM: 1000, gender: 'unisex' },
-  // ── Threading & Waxing ─────────────────────────────────────────────────
-  { name: 'Threading', priceF: 100, priceM: null, gender: 'female' },
-  { name: 'Waxing', priceF: 700, priceM: null, gender: 'female' },
-  // ── Nails ──────────────────────────────────────────────────────────────
-  { name: 'Manicure', priceF: 500, priceM: 400, gender: 'unisex' },
-  { name: 'Pedicure', priceF: 600, priceM: 500, gender: 'unisex' },
-  { name: 'Nail Art', priceF: 800, priceM: null, gender: 'female' },
-  { name: 'Nail Extensions', priceF: 1500, priceM: null, gender: 'female' },
-  // ── Makeup ─────────────────────────────────────────────────────────────
-  { name: 'Bridal Makeup', priceF: 8000, priceM: null, gender: 'female' },
-  { name: 'Party Makeup', priceF: 3000, priceM: null, gender: 'female' },
-  // ── General ────────────────────────────────────────────────────────────
-  { name: 'Head Massage', priceF: 400, priceM: 350, gender: 'unisex' },
-  { name: 'Beard Trim', priceF: null, priceM: 150, gender: 'male' },
-  { name: 'Beard Shaping', priceF: null, priceM: 250, gender: 'male' },
-  { name: 'Shave', priceF: null, priceM: 200, gender: 'male' },
-];
 
-// Helper: get price for a service based on customer gender
-// Falls back to female price if gender unknown
-export function getServicePrice(svc, customerGender) {
-  const g = (customerGender || '').toLowerCase();
-  // Legacy single price support
-  if (svc.priceF === undefined && svc.priceM === undefined) {
-    return svc.price || 0;
-  }
-  if (g === 'male') {
-    // Male customer — use male price if set, else fall back to female
-    if (svc.priceM !== null && svc.priceM !== undefined && svc.priceM > 0) return svc.priceM;
-    return svc.priceF || 0;
-  }
-  // Female / non-binary / unknown — use female price
-  return svc.priceF !== null && svc.priceF !== undefined ? svc.priceF : (svc.priceM || 0);
-}
+  // ── MEN'S SERVICES ─────────────────────────────────────────────────────
+  { name: 'Beard', priceF: null, priceM: 70, gender: 'male' },
+  { name: 'Haircut', priceF: 400, priceM: 150, gender: 'unisex' },
+  { name: 'Head Massage', priceF: 350, priceM: 250, gender: 'unisex' },
+  { name: 'Hair Spa (Loreal/Matrix)', priceF: 800, priceM: 600, gender: 'unisex' },
+  { name: 'Hair Colour (Loreal/Matrix)', priceF: 1000, priceM: 450, gender: 'unisex' },
+  { name: 'Hair Colour (Schwarzkopf)', priceF: 1200, priceM: 700, gender: 'unisex' },
+  { name: 'Dandruff Treatment', priceF: 1050, priceM: 800, gender: 'unisex' },
+  { name: 'Hair Spa (Schwarzkopf)', priceF: 1200, priceM: 900, gender: 'unisex' },
+  { name: 'Hair Fall Treatment', priceF: 1700, priceM: 1000, gender: 'unisex' },
+  { name: 'Hair Spa + Dandruff Treatment', priceF: 1100, priceM: 1100, gender: 'unisex' },
+  { name: 'Hair Spa + Hairfall Treatment', priceF: 1200, priceM: 1200, gender: 'unisex' },
+  { name: 'Beard Colour', priceF: null, priceM: 200, gender: 'male' },
+  { name: 'Bigen Beard Colour', priceF: null, priceM: 250, gender: 'male' },
+
+  // ── WOMEN'S HAIR ───────────────────────────────────────────────────────
+  { name: 'Hairwash + Masq', priceF: 250, priceM: null, gender: 'female' },
+  { name: 'Hair Trimming', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'Baby Haircut (With Hairwash)', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'Hairwash + Blow Dry', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'Haircut (With Hairwash)', priceF: 400, priceM: null, gender: 'female' },
+  { name: 'Deep Conditioning', priceF: 1000, priceM: null, gender: 'female' },
+
+  // ── HAIR TREATMENTS (Women) ────────────────────────────────────────────
+  { name: 'Hair Spa (Wella)', priceF: 1200, priceM: null, gender: 'female' },
+  { name: 'Hair Spa (Cadiveu)', priceF: 1800, priceM: null, gender: 'female' },
+  { name: 'Hair Spa (Sia Butter)', priceF: 2500, priceM: null, gender: 'female' },
+  { name: 'Keratin', priceF: 3000, priceM: null, gender: 'female' },
+  { name: 'Botox', priceF: 4000, priceM: null, gender: 'female' },
+  { name: 'Smoothing', priceF: 4000, priceM: null, gender: 'female' },
+  { name: 'Straightening', priceF: 4500, priceM: null, gender: 'female' },
+  { name: 'Nanoplatia', priceF: 4500, priceM: null, gender: 'female' },
+  { name: 'Protein Therapy', priceF: 6000, priceM: null, gender: 'female' },
+  { name: 'Kerasmooth', priceF: 7000, priceM: null, gender: 'female' },
+  { name: 'Rebonding', priceF: 4500, priceM: null, gender: 'female' },
+
+  // ── HAIR COLOUR ────────────────────────────────────────────────────────
+  { name: 'Funky Colour Highlights', priceF: 500, priceM: null, gender: 'female' },
+  { name: 'Highlights', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'Root Touchup (Matrix/Loreal)', priceF: 1000, priceM: null, gender: 'female' },
+  { name: 'Root Touchup (Schwarzkopf)', priceF: 1200, priceM: null, gender: 'female' },
+  { name: 'Global Colour', priceF: 3000, priceM: null, gender: 'female' },
+  { name: 'Global + Highlights', priceF: 5000, priceM: null, gender: 'female' },
+  { name: 'Balayage', priceF: 5000, priceM: null, gender: 'female' },
+
+  // ── WOMEN'S WAXING — White Chocolate ──────────────────────────────────
+  { name: 'Full Legs (White Choc)', priceF: 600, priceM: null, gender: 'female' },
+  { name: 'Half Legs (White Choc)', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'Full Hand (White Choc)', priceF: 350, priceM: null, gender: 'female' },
+  { name: 'Front/Back (White Choc)', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'Full Body (White Choc)', priceF: 1250, priceM: null, gender: 'female' },
+  // Reeca Wax
+  { name: 'Full Legs (Reeca)', priceF: 1200, priceM: null, gender: 'female' },
+  { name: 'Half Legs (Reeca)', priceF: 600, priceM: null, gender: 'female' },
+  { name: 'Full Hand + Underarm (Reeca)', priceF: 550, priceM: null, gender: 'female' },
+  { name: 'Front/Back (Reeca)', priceF: 400, priceM: null, gender: 'female' },
+  { name: 'Full Body (Reeca)', priceF: 2150, priceM: null, gender: 'female' },
+  // Other waxing
+  { name: 'Face Wax', priceF: 250, priceM: null, gender: 'female' },
+  { name: 'Bikini Wax', priceF: 1500, priceM: null, gender: 'female' },
+  { name: 'Full Body Bleach', priceF: 2000, priceM: null, gender: 'female' },
+  { name: 'Full Body Wax (Raaga)', priceF: 1750, priceM: null, gender: 'female' },
+  { name: 'Body Polishing', priceF: 3000, priceM: null, gender: 'female' },
+
+  // ── HAND WAX & NAILS ───────────────────────────────────────────────────
+  { name: 'Hand Wax + Underarms (Honey)', priceF: 350, priceM: null, gender: 'female' },
+  { name: 'Hand Wax Oil (Raaga Green Apple)', priceF: 450, priceM: null, gender: 'female' },
+  { name: 'Hand Wax (Rica) + Underarms', priceF: 550, priceM: null, gender: 'female' },
+  { name: 'Hand Wax D-Tan + Underarms', priceF: 600, priceM: null, gender: 'female' },
+  { name: 'Mani/Pedi (VLCC)', priceF: 1000, priceM: null, gender: 'female' },
+  { name: 'Mani/Pedi (O3+)', priceF: 1200, priceM: null, gender: 'female' },
+  { name: 'Heel Peel', priceF: 2000, priceM: null, gender: 'female' },
+  { name: 'Hyfrequency Galvanic', priceF: 3000, priceM: null, gender: 'female' },
+  { name: 'Acrylic Nail Art', priceF: 1000, priceM: null, gender: 'female' },
+  { name: 'Gel Nail Art', priceF: 1500, priceM: null, gender: 'female' },
+
+  // ── SKIN TREATMENT / THREADING ─────────────────────────────────────────
+  { name: 'Upper Lips (Threading)', priceF: 20, priceM: null, gender: 'female' },
+  { name: 'Forehead (Threading)', priceF: 10, priceM: null, gender: 'female' },
+  { name: 'Upper Lips (Wax)', priceF: 30, priceM: null, gender: 'female' },
+  { name: 'Threading (Full Face)', priceF: 50, priceM: null, gender: 'female' },
+  { name: 'Chin (Wax)', priceF: 50, priceM: null, gender: 'female' },
+  { name: 'Under Arms', priceF: 150, priceM: null, gender: 'female' },
+  { name: 'Cheeks to Chin (Wax)', priceF: 250, priceM: null, gender: 'female' },
+  { name: 'D-Tan (Ozone)', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'Full Face', priceF: 500, priceM: null, gender: 'female' },
+
+  // ── FACIALS ────────────────────────────────────────────────────────────
+  { name: 'Face Bleach', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'Neck Polishing', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'Mask (All Types)', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'D-Tan (Raaga)', priceF: 350, priceM: null, gender: 'female' },
+  { name: 'D-Tan (O3+)', priceF: 500, priceM: null, gender: 'female' },
+  { name: 'Cleanup', priceF: 500, priceM: null, gender: 'female' },
+  { name: 'Facial (Sara)', priceF: 1450, priceM: null, gender: 'female' },
+  { name: "Facial (Nature's)", priceF: 1200, priceM: null, gender: 'female' },
+  { name: 'Facial (Lotus)', priceF: 1500, priceM: null, gender: 'female' },
+  { name: 'Facial (VLCC)', priceF: 1200, priceM: null, gender: 'female' },
+  { name: 'Facial (Casmara)', priceF: 5000, priceM: null, gender: 'female' },
+  { name: 'Hydra Facial (Premium)', priceF: 4000, priceM: null, gender: 'female' },
+  { name: 'Facial (O3+)', priceF: 1500, priceM: null, gender: 'female' },
+  { name: 'O3+ Radiance', priceF: 2000, priceM: null, gender: 'female' },
+  { name: 'O3+ Diamond', priceF: 2500, priceM: null, gender: 'female' },
+
+  // ── MAKEUP ─────────────────────────────────────────────────────────────
+  { name: 'Party Makeup', priceF: 1500, priceM: null, gender: 'female' },
+  { name: 'Engagement Makeup', priceF: 4000, priceM: null, gender: 'female' },
+  { name: 'Sangeet Makeup', priceF: 4000, priceM: null, gender: 'female' },
+  { name: 'Mehendi Makeup', priceF: 4000, priceM: null, gender: 'female' },
+  { name: 'Reception Makeup', priceF: 4000, priceM: null, gender: 'female' },
+  { name: 'Bridal Makeup (Kraylon)', priceF: 6000, priceM: null, gender: 'female' },
+  { name: 'Bridal Makeup (HD)', priceF: 9000, priceM: null, gender: 'female' },
+  { name: 'Bridal Makeup (Exclusive)', priceF: 12000, priceM: null, gender: 'female' },
+  { name: 'Air Brush Makeup', priceF: 20000, priceM: null, gender: 'female' },
+  { name: 'Eyes Makeup', priceF: 500, priceM: null, gender: 'female' },
+  { name: 'Draping', priceF: 300, priceM: null, gender: 'female' },
+  { name: 'Hair Style', priceF: 500, priceM: null, gender: 'female' },
+  { name: 'Groom Makeup (Kyaolan)', priceF: null, priceM: 1800, gender: 'male' },
+  { name: 'Groom Makeup (Feature Correction)', priceF: null, priceM: 2600, gender: 'male' },
+  { name: 'Groom Makeup (Mac)', priceF: null, priceM: 3600, gender: 'male' },
+  { name: 'Groom Makeup (Mac Advanced)', priceF: null, priceM: 4500, gender: 'male' },
+
+  // ── PACKAGES ───────────────────────────────────────────────────────────
+  { name: 'Silver Package', priceF: 6500, priceM: null, gender: 'female' },
+  { name: 'Gold Package', priceF: 8000, priceM: null, gender: 'female' },
+  { name: 'Platinum Package', priceF: 12000, priceM: null, gender: 'female' },
+  { name: 'Groom Package', priceF: null, priceM: 7000, gender: 'male' },
+];
 
 export const SERVICE_LIST = DEFAULT_SERVICE_PRICES.map(s => s.name);
